@@ -1,0 +1,6 @@
+@AfetLojistik.API_HostAddress = http://localhost:5048
+
+GET {{AfetLojistik.API_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

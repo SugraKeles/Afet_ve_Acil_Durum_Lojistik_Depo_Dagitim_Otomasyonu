@@ -482,3 +482,9 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+
+# Frontend Vite build output
+dist/
+dist-ssr/
+*.local
