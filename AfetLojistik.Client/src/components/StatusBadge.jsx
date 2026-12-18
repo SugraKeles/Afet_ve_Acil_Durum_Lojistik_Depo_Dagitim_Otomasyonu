@@ -7,6 +7,7 @@ const DURUM_STILLERI = {
   'Reddedildi': 'bg-red-500/15 text-red-400 border-red-500/30',
   'SKT < 4 Gün': 'bg-red-500/15 text-red-400 border-red-500/30',
   'SKT < 4 GÜN': 'bg-red-500/15 text-red-400 border-red-500/30',
+  'SKT UYARISI': 'bg-orange-500/15 text-orange-400 border-orange-500/30',
 
   // Yüksek / Turuncu / Sarı
   'Yuksek': 'bg-orange-500/15 text-orange-400 border-orange-500/30',

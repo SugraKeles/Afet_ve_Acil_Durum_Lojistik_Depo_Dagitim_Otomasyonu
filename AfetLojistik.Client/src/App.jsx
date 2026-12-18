@@ -37,17 +37,21 @@ export default function App() {
   const [toast, setToast] = useState(null);
   const timerRef = useRef(null);
 
-  const bilgiGoster = (baslik, mesaj) => {
-    setToast({ baslik, mesaj });
+  const bilgiGoster = (baslik, mesaj, tip = 'bilgi') => {
+    setToast({ baslik, mesaj, tip });
     if (timerRef.current) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => setToast(null), 4500);
+    timerRef.current = setTimeout(() => setToast(null), 5000);
   };
 
   if (!kullanici) {
-    return <LoginPage onGiris={(bilgi) => {
-      setKullanici(bilgi);
-      setAktifSekme('dashboard');
-    }} />;
+    return (
+      <LoginPage
+        onGiris={(bilgi) => {
+          setKullanici(bilgi);
+          setAktifSekme('dashboard');
+        }}
+      />
+    );
   }
 
   const ustBilgi = SAYFA_BASLIKLARI[aktifSekme] || SAYFA_BASLIKLARI.dashboard;
@@ -64,7 +68,7 @@ export default function App() {
         return <VeriAktarimView onBilgiGoster={bilgiGoster} />;
       case 'dashboard':
       default:
-        return <DashboardView />;
+        return <DashboardView onBilgiGoster={bilgiGoster} />;
     }
   };
 
@@ -87,7 +91,7 @@ export default function App() {
           <div className="flex items-center gap-2 text-xs">
             <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/25 font-medium">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-              Adım 2 Mockup Arayüzü
+              Sistem Aktif / API Bağlı
             </span>
           </div>
         </header>

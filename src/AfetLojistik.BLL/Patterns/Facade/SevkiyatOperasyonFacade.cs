@@ -1,0 +1,520 @@
+using AfetLojistik.BLL.DTOs;
+using AfetLojistik.BLL.Interfaces;
+using AfetLojistik.BLL.Patterns.Adapter;
+using AfetLojistik.BLL.Patterns.Builder;
+using AfetLojistik.BLL.Patterns.ChainOfResponsibility;
+using AfetLojistik.BLL.Patterns.Observer;
+using AfetLojistik.BLL.Patterns.Singleton;
+using AfetLojistik.BLL.Patterns.State;
+using AfetLojistik.BLL.Patterns.Strategy;
+using AfetLojistik.DAL.Context;
+using AfetLojistik.Entities.Enums;
+using AfetLojistik.Entities.Models;
+
+namespace AfetLojistik.BLL.Patterns.Facade;
+
+/// <summary>
+/// Facade Deseni: Stok stratejisi, onay zinciri, durum makinesi, gözlemci, adaptör ve paket oluşturucu
+/// alt sistemlerini tek giriş kapısı arkasında koordine ederek API katmanını sadeleştirir (SOLID: SRP &amp; DIP).
+/// </summary>
+public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
+{
+    private readonly AfetLojistikDbContext _db;
+    private readonly ISevkiyatPaketiBuilder _builder;
+    private readonly StokIzleyici _stokIzleyici;
+    private readonly KritikUyariGozlemcisi _uyariGozlemcisi;
+    private readonly ITalepOnayHandler _onayZinciri;
+
+    public SevkiyatOperasyonFacade(
+        AfetLojistikDbContext db,
+        ISevkiyatPaketiBuilder builder,
+        StokIzleyici stokIzleyici,
+        KritikUyariGozlemcisi uyariGozlemcisi)
+    {
+        _db = db;
+        _builder = builder;
+        _stokIzleyici = stokIzleyici;
+        _uyariGozlemcisi = uyariGozlemcisi;
+        _stokIzleyici.AboneEkle(_uyariGozlemcisi);
+
+        // Chain of Responsibility zinciri oluşturulur: Saha Sorumlusu -> Depo Müdürü -> Afet Koordinatörü.
+        var saha = new SahaSorumlusuHandler();
+        var mudur = new DepoMuduruHandler();
+        var koordinator = new AfetKoordinatoruHandler();
+        saha.SetNext(mudur).SetNext(koordinator);
+        _onayZinciri = saha;
+    }
+
+    public SevkiyatPaketi SevkiyatOlustur(
+        int talepId,
+        int depoId,
+        string aracPlaka,
+        string aracTipi,
+        double aracKapasiteM3,
+        bool sogukZincirGerekli)
+    {
+        var talep = _db.YardimTalepleri.FirstOrDefault(t => t.Id == talepId)
+            ?? throw new KeyNotFoundException($"Talep #{talepId} bulunamadı.");
+
+        var malzeme = _db.Malzemeler.FirstOrDefault(m => m.Id == talep.MalzemeId)
+            ?? throw new KeyNotFoundException($"Malzeme #{talep.MalzemeId} bulunamadı.");
+
+        var depo = _db.Depolar.FirstOrDefault(d => d.Id == depoId)
+            ?? throw new KeyNotFoundException($"Depo #{depoId} bulunamadı.");
+
+        // 1. Strategy: Malzeme kategorisine göre uygun stok çıkış stratejisiyle partileri seçer.
+        var adayPartiler = _db.StokPartileri
+            .Where(p => p.MalzemeId == malzeme.Id && p.Miktar > 0)
+            .OrderByDescending(p => p.DepoId == depoId)
+            .ToList();
+
+        var strateji = StokCikisStrategySecici.StratejiGetir(malzeme.Kategori);
+        var secilenPartiler = strateji.CikisPartileriniSec(adayPartiler, talep.IstenenMiktar, talep.AciliyetSeviyesi);
+
+        int toplamMevcut = secilenPartiler.Sum(p => p.Miktar);
+        if (toplamMevcut < talep.IstenenMiktar)
+        {
+            throw new InvalidOperationException(
+                $"Yetersiz stok: '{malzeme.MalzemeAdi}' için gereken {talep.IstenenMiktar} koli, mevcut {toplamMevcut} koli.");
+        }
+
+        // 2. Builder: Araç kapasite kontrolü ile sevkiyat manifestosunu adım adım oluşturur.
+        _builder
+            .SetDepo(depoId)
+            .SetHedefBolge(talep.TalepEdenBolge)
+            .SetArac(aracPlaka, aracTipi, aracKapasiteM3)
+            .SetSogukZincir(sogukZincirGerekli);
+
+        int kalan = talep.IstenenMiktar;
+        var guncellenenPartiler = new List<StokPartisi>();
+        foreach (var parti in secilenPartiler)
+        {
+            if (kalan <= 0) break;
+            int dusulecek = Math.Min(parti.Miktar, kalan);
+            if (_builder is SevkiyatPaketiBuilder somutBuilder)
+                somutBuilder.AddMalzeme(parti, dusulecek, malzeme.BirimHacim);
+            else
+                _builder.AddMalzeme(parti, dusulecek);
+
+            parti.Miktar -= dusulecek;
+            depo.MevcutDolulukM3 = Math.Max(0, Math.Round(depo.MevcutDolulukM3 - dusulecek * malzeme.BirimHacim, 2));
+            kalan -= dusulecek;
+            guncellenenPartiler.Add(parti);
+        }
+
+        var paket = _builder.Build();
+        paket.Sevkiyat.TalepId = talep.Id;
+
+        _db.Sevkiyatlar.Add(paket.Sevkiyat);
+        _db.SaveChanges();
+
+        // 3. Observer: Stok düşümü sonrası kritik eşik ve SKT kontrollerini tetikler.
+        foreach (var parti in guncellenenPartiler)
+            _stokIzleyici.StokKontrolEt(parti, malzeme);
+
+        return paket;
+    }
+
+    public void StokGirisYap(StokPartisi parti)
+    {
+        var malzeme = _db.Malzemeler.FirstOrDefault(m => m.Id == parti.MalzemeId)
+            ?? throw new KeyNotFoundException($"Malzeme #{parti.MalzemeId} bulunamadı.");
+
+        var depo = _db.Depolar.FirstOrDefault(d => d.Id == parti.DepoId)
+            ?? throw new KeyNotFoundException($"Depo #{parti.DepoId} bulunamadı.");
+
+        double eklenecekHacim = Math.Round(parti.Miktar * malzeme.BirimHacim, 2);
+        if (depo.MevcutDolulukM3 + eklenecekHacim > depo.ToplamKapasiteM3)
+            throw new InvalidOperationException($"Depo '{depo.DepoAdi}' hacim kapasitesi ({depo.ToplamKapasiteM3} m³) aşılıyor.");
+
+        if (parti.GirisTarihi == default)
+            parti.GirisTarihi = DateTime.Today;
+
+        depo.MevcutDolulukM3 = Math.Round(depo.MevcutDolulukM3 + eklenecekHacim, 2);
+        _db.StokPartileri.Add(parti);
+        _db.SaveChanges();
+
+        // Observer: Yeni eklenen parti SKT veya kritik stok sınırındaysa uyarı üretir.
+        _stokIzleyici.StokKontrolEt(parti, malzeme);
+    }
+
+    public OnayDurumu TalepDegerlendir(YardimTalebi talep)
+    {
+        var malzeme = _db.Malzemeler.FirstOrDefault(m => m.Id == talep.MalzemeId);
+        if (malzeme is not null)
+            talep.MalzemeKategorisi = malzeme.Kategori;
+
+        return _onayZinciri.Onayla(talep);
+    }
+
+    public void SevkiyatDurumIlerlet(Sevkiyat sevkiyat, SevkiyatDurumu hedefDurum)
+    {
+        // State: Geçerli durum nesnesi üzerinden yaşam döngüsü geçişini kontrol eder.
+        var durumNesnesi = SevkiyatDurumStateFabrikasi.DurumGetir(sevkiyat.Durum);
+
+        switch (hedefDurum)
+        {
+            case SevkiyatDurumu.Yolda:
+                durumNesnesi.YolaCikar(sevkiyat);
+                break;
+            case SevkiyatDurumu.TeslimEdildi:
+                durumNesnesi.TeslimEt(sevkiyat);
+                break;
+            default:
+                throw new InvalidOperationException($"'{hedefDurum}' durumuna geçiş desteklenmiyor.");
+        }
+    }
+
+    public List<StokPartisi> KritikUyarilariGetir()
+    {
+        TumStoklariTarayarakUyarilariGuncelle();
+        var uyariliPartiIdleri = _uyariGozlemcisi.Uyarilar.Select(u => u.PartiId).ToHashSet();
+        return _db.StokPartileri.Where(p => uyariliPartiIdleri.Contains(p.Id)).ToList();
+    }
+
+    public void HariciVeriAktar(string dosyaYolu, string kaynakTipi)
+    {
+        IVeriAktarimAdapter adapter = kaynakTipi.Contains("JSON", StringComparison.OrdinalIgnoreCase)
+            ? new JsonVeriAktarimAdapter()
+            : new CsvVeriAktarimAdapter();
+
+        var partiler = adapter.VeriIceAktar(dosyaYolu);
+        foreach (var parti in partiler)
+            StokGirisYap(parti);
+    }
+
+    public DashboardVeriDto DashboardGetir()
+    {
+        TumStoklariTarayarakUyarilariGuncelle();
+
+        var depolar = _db.Depolar.ToList();
+        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
+        var partiler = _db.StokPartileri.ToList();
+        var sevkiyatlar = _db.Sevkiyatlar.OrderByDescending(s => s.Id).ToList();
+        var talepler = _db.YardimTalepleri.ToDictionary(t => t.Id);
+
+        int toplamStok = partiler.Sum(p => p.Miktar);
+        double toplamKapasite = depolar.Sum(d => d.ToplamKapasiteM3);
+        double mevcutDoluluk = depolar.Sum(d => d.MevcutDolulukM3);
+        double dolulukYuzdesi = toplamKapasite > 0 ? Math.Round(mevcutDoluluk / toplamKapasite * 100, 1) : 0;
+
+        int kritikKalemSayisi = partiler.Count(p =>
+            malzemeler.TryGetValue(p.MalzemeId, out var m) && p.Miktar < m.KritikEsik);
+
+        int sktEsik = DepoKonfigurasyon.Instance.SktUyariGunEsigi;
+        int sktYakinSayisi = partiler.Count(p =>
+            p.SonKullanmaTarihi.HasValue && (p.SonKullanmaTarihi.Value.Date - DateTime.Today).Days <= sktEsik);
+
+        int yoldaSayisi = sevkiyatlar.Count(s => s.Durum == SevkiyatDurumu.Yolda);
+        int hazirlaniyorSayisi = sevkiyatlar.Count(s => s.Durum == SevkiyatDurumu.Hazirlaniyor);
+
+        var kpis = new List<KpiOzetDto>
+        {
+            new("toplam-stok", "Toplam Stok", $"{toplamStok:N0} Koli", $"Depo Doluluğu: %{dolulukYuzdesi} (m³)", "blue"),
+            new("kritik-urun", "Kritik Seviyedeki Ürünler", $"{kritikKalemSayisi} Kalem", "Kritik eşik altında acil ikmal", "red"),
+            new("skt-yakin", $"SKT < {sktEsik} Gün Ürünler", $"{sktYakinSayisi} Parti", "FEFO öncelikli çıkış önerilir", "orange"),
+            new("aktif-sevkiyat", "Aktif Sevkiyatlar", $"{yoldaSayisi + hazirlaniyorSayisi} Araç", $"{yoldaSayisi} Yolda • {hazirlaniyorSayisi} Hazırlanıyor", "emerald")
+        };
+
+        var ozetKayitlar = new List<DashboardHareketDto>();
+        foreach (var svk in sevkiyatlar.Take(3))
+        {
+            talepler.TryGetValue(svk.TalepId, out var tlp);
+            Malzeme? malzeme = tlp is not null && malzemeler.TryGetValue(tlp.MalzemeId, out var m) ? m : null;
+            ozetKayitlar.Add(new DashboardHareketDto(
+                $"SVK-{svk.Id}",
+                malzeme?.MalzemeAdi ?? $"Talep #{svk.TalepId}",
+                tlp?.TalepEdenBolge ?? svk.AracPlaka,
+                tlp is not null ? $"{tlp.IstenenMiktar} Koli" : "-",
+                malzeme?.Kategori.ToString() ?? "Lojistik",
+                svk.Durum.ToString()));
+        }
+
+        foreach (var p in partiler.OrderBy(p => p.SonKullanmaTarihi ?? DateTime.MaxValue).Take(2))
+        {
+            malzemeler.TryGetValue(p.MalzemeId, out var m);
+            string durum = p.SonKullanmaTarihi.HasValue && (p.SonKullanmaTarihi.Value.Date - DateTime.Today).Days <= sktEsik
+                ? $"SKT < {Math.Max(0, (p.SonKullanmaTarihi.Value.Date - DateTime.Today).Days)} Gün"
+                : (m is not null && p.Miktar < m.KritikEsik ? "KRİTİK" : "Stokta Uygun");
+
+            ozetKayitlar.Add(new DashboardHareketDto(
+                $"PRT-{p.Id}",
+                m?.MalzemeAdi ?? $"Malzeme #{p.MalzemeId}",
+                $"Raf {p.RafKodu}",
+                $"{p.Miktar} Koli",
+                m?.Kategori.ToString() ?? "-",
+                durum));
+        }
+
+        var uyarilar = _uyariGozlemcisi.Uyarilar
+            .Select(u => new CanliUyariDto(
+                u.PartiId,
+                u.Seviye,
+                u.Mesaj,
+                $"Parti #PRT-{u.PartiId}",
+                "Canlı"))
+            .ToList();
+
+        return new DashboardVeriDto(
+            kpis,
+            ozetKayitlar,
+            uyarilar,
+            depolar.Select(d => new DepoOzetDto(d.Id, d.DepoAdi, d.Sehir, d.ToplamKapasiteM3, d.MevcutDolulukM3)).ToList(),
+            malzemeler.Values.Select(m => new MalzemeOzetDto(m.Id, m.Barkod, m.MalzemeAdi, m.Kategori, m.BirimHacim, m.KritikEsik)).ToList());
+    }
+
+    public List<StokPartisiDetayDto> StoklariGetir()
+    {
+        var depolar = _db.Depolar.ToDictionary(d => d.Id);
+        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
+        var partiler = _db.StokPartileri.OrderByDescending(p => p.Id).ToList();
+
+        return partiler.Select(p => PartiDetayOlustur(p, depolar, malzemeler)).ToList();
+    }
+
+    public StokPartisiDetayDto YeniStokPartisiEkle(StokGirisIstekDto istek)
+    {
+        var malzeme = _db.Malzemeler.FirstOrDefault(m =>
+            m.Barkod == istek.Barkod || m.MalzemeAdi == istek.MalzemeAdi);
+
+        if (malzeme is null)
+        {
+            malzeme = new Malzeme
+            {
+                Barkod = istek.Barkod.Trim(),
+                MalzemeAdi = istek.MalzemeAdi.Trim(),
+                Kategori = istek.Kategori,
+                BirimHacim = Math.Max(0.01, istek.BirimHacim),
+                KritikEsik = Math.Max(1, istek.KritikEsik)
+            };
+            _db.Malzemeler.Add(malzeme);
+            _db.SaveChanges();
+        }
+
+        var parti = new StokPartisi
+        {
+            DepoId = istek.DepoId,
+            MalzemeId = malzeme.Id,
+            Miktar = Math.Max(1, istek.Miktar),
+            RafKodu = string.IsNullOrWhiteSpace(istek.RafKodu) ? "A-01" : istek.RafKodu.Trim(),
+            GirisTarihi = DateTime.Today,
+            SonKullanmaTarihi = istek.SonKullanmaTarihi
+        };
+
+        StokGirisYap(parti);
+
+        var depolar = _db.Depolar.ToDictionary(d => d.Id);
+        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
+        return PartiDetayOlustur(parti, depolar, malzemeler);
+    }
+
+    public StratejiOnizlemeDto StratejiOnizle(MalzemeKategorisi kategori, int miktar, AciliyetSeviyesi aciliyet)
+    {
+        var malzemeler = _db.Malzemeler.Where(m => m.Kategori == kategori).ToDictionary(m => m.Id);
+        var depolar = _db.Depolar.ToDictionary(d => d.Id);
+        var ilgiliPartiler = _db.StokPartileri
+            .Where(p => malzemeler.Keys.Contains(p.MalzemeId) && p.Miktar > 0)
+            .ToList();
+
+        var strateji = StokCikisStrategySecici.StratejiGetir(kategori);
+        var secilenler = strateji.CikisPartileriniSec(ilgiliPartiler, miktar, aciliyet);
+
+        return new StratejiOnizlemeDto(
+            kategori.ToString(),
+            strateji.GetType().Name,
+            miktar,
+            secilenler.Select(p => PartiDetayOlustur(p, depolar, malzemeler)).ToList());
+    }
+
+    public List<TalepDetayDto> TalepleriGetir()
+    {
+        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
+        return _db.YardimTalepleri
+            .OrderByDescending(t => t.Id)
+            .ToList()
+            .Select(t => TalepDetayOlustur(t, malzemeler))
+            .ToList();
+    }
+
+    public TalepDetayDto TalepOlustur(TalepOlusturIstekDto istek)
+    {
+        var malzeme = _db.Malzemeler.FirstOrDefault(m => m.Id == istek.MalzemeId)
+            ?? throw new KeyNotFoundException($"Malzeme #{istek.MalzemeId} bulunamadı.");
+
+        var talep = new YardimTalebi
+        {
+            TalepEdenBolge = istek.TalepEdenBolge.Trim(),
+            MalzemeId = malzeme.Id,
+            IstenenMiktar = Math.Max(1, istek.IstenenMiktar),
+            AciliyetSeviyesi = istek.AciliyetSeviyesi,
+            OnayDurumu = OnayDurumu.Bekliyor,
+            TalepTarihi = DateTime.Today,
+            MalzemeKategorisi = malzeme.Kategori
+        };
+
+        // Chain of Responsibility ile talep yetki seviyesine göre otomatik değerlendirilir.
+        TalepDegerlendir(talep);
+
+        _db.YardimTalepleri.Add(talep);
+        _db.SaveChanges();
+
+        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
+        return TalepDetayOlustur(talep, malzemeler);
+    }
+
+    public TalepDetayDto TalepDurumGuncelle(int talepId, OnayDurumu yeniDurum)
+    {
+        var talep = _db.YardimTalepleri.FirstOrDefault(t => t.Id == talepId)
+            ?? throw new KeyNotFoundException($"Talep #{talepId} bulunamadı.");
+
+        if (yeniDurum == OnayDurumu.Onaylandi)
+            TalepDegerlendir(talep);
+        else
+            talep.OnayDurumu = yeniDurum;
+
+        _db.SaveChanges();
+
+        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
+        return TalepDetayOlustur(talep, malzemeler);
+    }
+
+    public List<SevkiyatDetayDto> SevkiyatlariGetir()
+    {
+        var talepler = _db.YardimTalepleri.ToDictionary(t => t.Id);
+        return _db.Sevkiyatlar
+            .OrderByDescending(s => s.Id)
+            .ToList()
+            .Select(s =>
+            {
+                talepler.TryGetValue(s.TalepId, out var t);
+                return new SevkiyatDetayDto(
+                    s.Id,
+                    $"SVK-{s.Id}",
+                    s.TalepId,
+                    $"TLP-{s.TalepId}",
+                    t?.TalepEdenBolge ?? "-",
+                    s.AracPlaka,
+                    s.AracTipi,
+                    s.Durum.ToString(),
+                    s.OlusturmaTarihi);
+            })
+            .ToList();
+    }
+
+    public SevkiyatDetayDto SevkiyatDurumGuncelle(int sevkiyatId, SevkiyatDurumu hedefDurum)
+    {
+        var sevkiyat = _db.Sevkiyatlar.FirstOrDefault(s => s.Id == sevkiyatId)
+            ?? throw new KeyNotFoundException($"Sevkiyat #{sevkiyatId} bulunamadı.");
+
+        SevkiyatDurumIlerlet(sevkiyat, hedefDurum);
+        _db.SaveChanges();
+
+        var talep = _db.YardimTalepleri.FirstOrDefault(t => t.Id == sevkiyat.TalepId);
+        return new SevkiyatDetayDto(
+            sevkiyat.Id,
+            $"SVK-{sevkiyat.Id}",
+            sevkiyat.TalepId,
+            $"TLP-{sevkiyat.TalepId}",
+            talep?.TalepEdenBolge ?? "-",
+            sevkiyat.AracPlaka,
+            sevkiyat.AracTipi,
+            sevkiyat.Durum.ToString(),
+            sevkiyat.OlusturmaTarihi);
+    }
+
+    public VeriAktarimSonucDto HariciVeriIceAktar(VeriAktarimIstekDto istek)
+    {
+        IVeriAktarimAdapter adapter = istek.KaynakFormat.Contains("JSON", StringComparison.OrdinalIgnoreCase)
+            ? new JsonVeriAktarimAdapter()
+            : new CsvVeriAktarimAdapter();
+
+        if (istek.VeriTuru.Equals("YardimTalepleri", StringComparison.OrdinalIgnoreCase))
+        {
+            var talepler = adapter.TalepVerisiIceAktar(istek.Icerik);
+            foreach (var t in talepler)
+            {
+                TalepDegerlendir(t);
+                _db.YardimTalepleri.Add(t);
+            }
+            _db.SaveChanges();
+
+            return new VeriAktarimSonucDto(
+                istek.KaynakFormat,
+                istek.VeriTuru,
+                talepler.Count,
+                $"{talepler.Count} adet saha talebi Adapter ile dönüştürülüp onay zincirine alındı.");
+        }
+
+        var partiler = adapter.VeriIceAktar(istek.Icerik);
+        foreach (var p in partiler)
+            StokGirisYap(p);
+
+        return new VeriAktarimSonucDto(
+            istek.KaynakFormat,
+            istek.VeriTuru,
+            partiler.Count,
+            $"{partiler.Count} adet stok partisi Adapter ile dönüştürülüp depoya eklendi.");
+    }
+
+    private void TumStoklariTarayarakUyarilariGuncelle()
+    {
+        _uyariGozlemcisi.UyarilariTemizle();
+        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
+        foreach (var parti in _db.StokPartileri.ToList())
+        {
+            if (malzemeler.TryGetValue(parti.MalzemeId, out var malzeme))
+                _stokIzleyici.StokKontrolEt(parti, malzeme);
+        }
+    }
+
+    private static StokPartisiDetayDto PartiDetayOlustur(
+        StokPartisi p,
+        IReadOnlyDictionary<int, Depo> depolar,
+        IReadOnlyDictionary<int, Malzeme> malzemeler)
+    {
+        depolar.TryGetValue(p.DepoId, out var depo);
+        malzemeler.TryGetValue(p.MalzemeId, out var malzeme);
+        int sktEsik = DepoKonfigurasyon.Instance.SktUyariGunEsigi;
+
+        bool kritikMi = malzeme is not null && p.Miktar < malzeme.KritikEsik;
+        bool sktYakinMi = p.SonKullanmaTarihi.HasValue &&
+                          (p.SonKullanmaTarihi.Value.Date - DateTime.Today).Days <= sktEsik;
+
+        return new StokPartisiDetayDto(
+            p.Id,
+            $"PRT-{p.Id}",
+            p.DepoId,
+            depo?.DepoAdi ?? $"Depo #{p.DepoId}",
+            p.MalzemeId,
+            malzeme?.Barkod ?? "-",
+            malzeme?.MalzemeAdi ?? $"Malzeme #{p.MalzemeId}",
+            malzeme?.Kategori.ToString() ?? "-",
+            p.Miktar,
+            malzeme?.BirimHacim ?? 0.1,
+            malzeme?.KritikEsik ?? 50,
+            p.RafKodu,
+            p.GirisTarihi,
+            p.SonKullanmaTarihi,
+            kritikMi,
+            sktYakinMi);
+    }
+
+    private static TalepDetayDto TalepDetayOlustur(
+        YardimTalebi t,
+        IReadOnlyDictionary<int, Malzeme> malzemeler)
+    {
+        malzemeler.TryGetValue(t.MalzemeId, out var malzeme);
+        return new TalepDetayDto(
+            t.Id,
+            $"TLP-{t.Id}",
+            t.TalepEdenBolge,
+            t.MalzemeId,
+            malzeme?.MalzemeAdi ?? $"Malzeme #{t.MalzemeId}",
+            malzeme?.Kategori.ToString() ?? "-",
+            t.IstenenMiktar,
+            t.AciliyetSeviyesi.ToString(),
+            t.OnayDurumu.ToString(),
+            t.OnaylayanRol?.ToString() ?? "-",
+            t.TalepTarihi);
+    }
+}

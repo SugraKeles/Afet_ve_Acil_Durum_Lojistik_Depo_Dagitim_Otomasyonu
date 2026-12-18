@@ -1,11 +1,12 @@
-namespace AfetLojistik.BLL.Configuration;
+namespace AfetLojistik.BLL.Patterns.Singleton;
 
 /// <summary>
-/// Singleton Deseni: Aktif depo kapasite ve kritik eşik ayarlarını uygulama boyunca
-/// thread-safe biçimde yöneten yapılandırma sınıfı iskeleti.
+/// Singleton Deseni: Uygulama genelindeki depo kapasite limiti ve SKT uyarı eşiği gibi ortak yapılandırmaları
+/// thread-safe biçimde tek bir örnekte tutarak tutarsız ayar kopyaları oluşmasını önler (SOLID: SRP).
 /// </summary>
 public sealed class DepoKonfigurasyon
 {
+    // Lazy<T> sayesinde ilk erişimde yalnızca bir kez ve thread-safe olarak örneklenir.
     private static readonly Lazy<DepoKonfigurasyon> _instance =
         new(() => new DepoKonfigurasyon());
 
@@ -18,6 +19,5 @@ public sealed class DepoKonfigurasyon
 
     private DepoKonfigurasyon()
     {
-        // Adım 3: Yapılandırma ayarları başlangıç yüklemesi burada yapılacaktır.
     }
 }

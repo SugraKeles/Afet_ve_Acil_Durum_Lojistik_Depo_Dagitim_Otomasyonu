@@ -1,24 +1,44 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { PlusCircle, Search, ArrowUpRight } from 'lucide-react';
-import { depolar, stokPartileriMock } from '../data/mockData';
+import { api } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 
 export default function StokView({ onBilgiGoster }) {
+  const [partiler, setPartiler] = useState([]);
+  const [depolar, setDepolar] = useState([]);
+  const [stratejiOnizleme, setStratejiOnizleme] = useState(null);
   const [arama, setArama] = useState('');
   const [kategoriFiltre, setKategoriFiltre] = useState('Tumu');
   const [form, setForm] = useState({
     barkod: '869012345001',
     malzemeAdi: 'Acil Gıda Kumanyası',
     kategori: 'Gida',
-    depo: depolar[0].ad,
+    depoId: 1,
     rafKodu: 'A-12',
     miktar: 150,
     birimHacim: 0.25,
     kritikEsik: 50,
-    skt: '2027-06-15'
+    sonKullanmaTarihi: '2027-06-15'
   });
 
-  const filtrelenmisStok = stokPartileriMock.filter((item) => {
+  const verileriYukle = async () => {
+    try {
+      const [stokListesi, dashboardVeri] = await Promise.all([
+        api.getStok(),
+        api.getDashboard()
+      ]);
+      setPartiler(stokListesi || []);
+      setDepolar(dashboardVeri?.depolar || []);
+    } catch (err) {
+      onBilgiGoster('Stok Verisi Alınamadı', err.message, 'hata');
+    }
+  };
+
+  useEffect(() => {
+    verileriYukle();
+  }, []);
+
+  const filtrelenmisStok = partiler.filter((item) => {
     const aramaUyumu =
       item.malzemeAdi.toLowerCase().includes(arama.toLowerCase()) ||
       item.barkod.includes(arama) ||
@@ -27,12 +47,44 @@ export default function StokView({ onBilgiGoster }) {
     return aramaUyumu && kategoriUyumu;
   });
 
-  const handleStokEkle = (e) => {
+  const handleStokEkle = async (e) => {
     e.preventDefault();
-    onBilgiGoster(
-      'Stok Girişi Tetiklendi',
-      "Adım 3: .NET API Facade endpoint'ine bağlanacak (Depo hacim m³ kontrolü ve parti kaydı)."
-    );
+    try {
+      const eklenen = await api.createStok({
+        barkod: form.barkod,
+        malzemeAdi: form.malzemeAdi,
+        kategori: form.kategori,
+        depoId: Number(form.depoId),
+        miktar: Number(form.miktar),
+        birimHacim: Number(form.birimHacim),
+        kritikEsik: Number(form.kritikEsik),
+        rafKodu: form.rafKodu,
+        sonKullanmaTarihi: form.sonKullanmaTarihi || null
+      });
+      await verileriYukle();
+      onBilgiGoster(
+        'Stok Partisi Kaydedildi',
+        `${eklenen.partiKodu} (${eklenen.malzemeAdi}) veritabanına eklendi.`,
+        'basari'
+      );
+    } catch (err) {
+      onBilgiGoster('Stok Eklenemedi', err.message, 'hata');
+    }
+  };
+
+  const handleStratejiOnizle = async () => {
+    try {
+      const seciliKategori = kategoriFiltre === 'Tumu' ? form.kategori : kategoriFiltre;
+      const sonuc = await api.getStratejiOnizleme(seciliKategori, form.miktar);
+      setStratejiOnizleme(sonuc);
+      onBilgiGoster(
+        `Strateji: ${sonuc.secilenStrateji}`,
+        `${sonuc.kategori} kategorisi için ${sonuc.secilenPartiler.length} parti çıkış sırasına alındı.`,
+        'bilgi'
+      );
+    } catch (err) {
+      onBilgiGoster('Strateji Önizleme Hatası', err.message, 'hata');
+    }
   };
 
   return (
@@ -49,12 +101,7 @@ export default function StokView({ onBilgiGoster }) {
           </div>
           <button
             type="button"
-            onClick={() =>
-              onBilgiGoster(
-                'Strategy Önizleme',
-                "Adım 3: .NET API Facade endpoint'ine bağlanacak (FEFO / Acil Öncelik / FIFO çıkış stratejisi)."
-              )
-            }
+            onClick={handleStratejiOnizle}
             className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs font-semibold bg-blue-600/20 text-blue-400 border border-blue-500/30 hover:bg-blue-600/30 transition-colors"
           >
             <ArrowUpRight className="w-4 h-4" />
@@ -97,12 +144,12 @@ export default function StokView({ onBilgiGoster }) {
           <div>
             <label className="block text-xs font-semibold text-slate-400 mb-1">Hedef Depo</label>
             <select
-              value={form.depo}
-              onChange={(e) => setForm({ ...form, depo: e.target.value })}
+              value={form.depoId}
+              onChange={(e) => setForm({ ...form, depoId: Number(e.target.value) })}
               className="w-full bg-[#0F172A] border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-blue-500"
             >
               {depolar.map((d) => (
-                <option key={d.id} value={d.ad}>{d.ad}</option>
+                <option key={d.id} value={d.id}>{d.depoAdi}</option>
               ))}
             </select>
           </div>
@@ -150,8 +197,8 @@ export default function StokView({ onBilgiGoster }) {
             <label className="block text-xs font-semibold text-slate-400 mb-1">Son Kullanma Tarihi</label>
             <input
               type="date"
-              value={form.skt}
-              onChange={(e) => setForm({ ...form, skt: e.target.value })}
+              value={form.sonKullanmaTarihi}
+              onChange={(e) => setForm({ ...form, sonKullanmaTarihi: e.target.value })}
               className="w-full bg-[#0F172A] border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-blue-500"
             />
           </div>
@@ -167,6 +214,33 @@ export default function StokView({ onBilgiGoster }) {
           </button>
         </div>
       </form>
+
+      {stratejiOnizleme && (
+        <div className="bg-[#1E293B] border border-blue-500/40 rounded-xl p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span className="text-sm font-bold text-blue-400">
+              Strategy Önizlemesi: {stratejiOnizleme.secilenStrateji} ({stratejiOnizleme.kategori})
+            </span>
+            <button
+              type="button"
+              onClick={() => setStratejiOnizleme(null)}
+              className="text-xs text-slate-400 hover:text-slate-200"
+            >
+              Kapat
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {stratejiOnizleme.secilenPartiler.map((p, idx) => (
+              <span
+                key={p.id}
+                className="text-xs px-3 py-1.5 rounded-lg bg-[#0F172A] border border-slate-700 text-slate-200"
+              >
+                {idx + 1}. {p.partiKodu} • {p.malzemeAdi} ({p.miktar} Koli)
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Stok Partileri Tablosu */}
       <div className="bg-[#1E293B] border border-slate-700/70 rounded-xl p-5">
@@ -212,23 +286,30 @@ export default function StokView({ onBilgiGoster }) {
             </thead>
             <tbody className="divide-y divide-slate-800 text-sm">
               {filtrelenmisStok.map((parti) => {
-                const kritikMi = parti.miktar < parti.kritikEsik;
+                const durumEtiket = parti.kritikMi
+                  ? 'KRİTİK'
+                  : parti.sktYakinMi
+                    ? 'SKT UYARISI'
+                    : 'Stokta Uygun';
+
                 return (
                   <tr key={parti.id} className="hover:bg-slate-800/50 transition-colors">
-                    <td className="py-3 px-3 font-mono text-xs text-blue-400">{parti.id}</td>
+                    <td className="py-3 px-3 font-mono text-xs text-blue-400">{parti.partiKodu}</td>
                     <td className="py-3 px-3">
                       <p className="font-medium text-slate-100">{parti.malzemeAdi}</p>
                       <p className="text-[11px] text-slate-400">{parti.barkod}</p>
                     </td>
                     <td className="py-3 px-3 text-slate-300">{parti.kategori}</td>
                     <td className="py-3 px-3 text-slate-300">
-                      <span>{parti.depo}</span>
+                      <span>{parti.depoAdi}</span>
                       <span className="ml-2 text-xs text-slate-400">({parti.rafKodu})</span>
                     </td>
                     <td className="py-3 px-3 font-semibold text-slate-100">{parti.miktar} Koli</td>
-                    <td className="py-3 px-3 text-slate-300">{parti.skt || '-'}</td>
+                    <td className="py-3 px-3 text-slate-300">
+                      {parti.sonKullanmaTarihi ? parti.sonKullanmaTarihi.slice(0, 10) : '-'}
+                    </td>
                     <td className="py-3 px-3">
-                      <StatusBadge label={kritikMi ? 'KRİTİK' : 'Stokta Uygun'} />
+                      <StatusBadge label={durumEtiket} />
                     </td>
                   </tr>
                 );

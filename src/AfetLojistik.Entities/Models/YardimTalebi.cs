@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations.Schema;
 using AfetLojistik.Entities.Enums;
 
 namespace AfetLojistik.Entities.Models;
@@ -15,4 +16,7 @@ public class YardimTalebi
     public OnayDurumu OnayDurumu { get; set; }
     public KullaniciRolu? OnaylayanRol { get; set; }
     public DateTime TalepTarihi { get; set; }
+
+    [NotMapped]
+    public MalzemeKategorisi? MalzemeKategorisi { get; set; }
 }

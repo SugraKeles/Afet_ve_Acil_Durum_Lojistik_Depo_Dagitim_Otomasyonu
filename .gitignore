@@ -488,3 +488,8 @@ $RECYCLE.BIN/
 dist/
 dist-ssr/
 *.local
+
+# Local SQLite database
+*.db
+*.db-shm
+*.db-wal

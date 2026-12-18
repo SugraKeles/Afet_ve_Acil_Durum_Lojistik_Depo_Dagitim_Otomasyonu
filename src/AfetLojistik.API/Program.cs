@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+using AfetLojistik.BLL;
 using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,7 +20,15 @@ builder.Services.AddCors(options =>
     });
 });
 
-builder.Services.AddControllers();
+string dbYolu = Path.Combine(builder.Environment.ContentRootPath, "AfetLojistik.db");
+builder.Services.AddAfetLojistikServices($"Data Source={dbYolu}");
+
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
+    });
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
@@ -32,13 +42,14 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+app.Services.VeritabaniniHazirla();
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
-app.UseHttpsRedirection();
 app.UseCors(ReactCorsPolicy);
 app.UseAuthorization();
 app.MapControllers();

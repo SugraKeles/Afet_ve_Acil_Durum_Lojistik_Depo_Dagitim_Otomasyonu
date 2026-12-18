@@ -1,10 +1,6 @@
-import React from 'react';
-import { Package, AlertTriangle, Clock, Truck, BellRing } from 'lucide-react';
-import {
-  dashboardKpis,
-  dashboardOzetKayitlari,
-  canliKritikUyarilar
-} from '../data/mockData';
+import React, { useEffect, useState } from 'react';
+import { Package, AlertTriangle, Clock, Truck, BellRing, RefreshCw } from 'lucide-react';
+import { api } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 
 const KPI_IKONLARI = {
@@ -21,12 +17,35 @@ const KPI_RENK_SINIFLARI = {
   emerald: 'border-l-emerald-500 text-emerald-400'
 };
 
-export default function DashboardView() {
+export default function DashboardView({ onBilgiGoster }) {
+  const [veri, setVeri] = useState(null);
+  const [yukleniyor, setYukleniyor] = useState(true);
+
+  const verileriYukle = async () => {
+    setYukleniyor(true);
+    try {
+      const sonuc = await api.getDashboard();
+      setVeri(sonuc);
+    } catch (err) {
+      onBilgiGoster?.('Dashboard Yüklenemedi', err.message, 'hata');
+    } finally {
+      setYukleniyor(false);
+    }
+  };
+
+  useEffect(() => {
+    verileriYukle();
+  }, []);
+
+  const kpis = veri?.kpis || [];
+  const ozetKayitlar = veri?.ozetKayitlar || [];
+  const kritikUyarilar = veri?.kritikUyarilar || [];
+
   return (
     <div className="space-y-6">
       {/* 4 Özet KPI Kartı */}
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-        {dashboardKpis.map((kpi) => {
+        {kpis.map((kpi) => {
           const Ikon = KPI_IKONLARI[kpi.id] || Package;
           const renkSinifi = KPI_RENK_SINIFLARI[kpi.renk] || KPI_RENK_SINIFLARI.blue;
           return (
@@ -53,11 +72,16 @@ export default function DashboardView() {
           <div className="flex items-center justify-between mb-4">
             <div>
               <h2 className="text-base font-bold text-slate-100">Güncel Stok ve Sevkiyat Özeti</h2>
-              <p className="text-xs text-slate-400 mt-0.5">Depo çıkışları ve aktif saha hareketleri</p>
+              <p className="text-xs text-slate-400 mt-0.5">SQLite veritabanından canlı lojistik hareketleri</p>
             </div>
-            <span className="text-xs px-2.5 py-1 rounded-md bg-[#0F172A] text-slate-300 border border-slate-700">
-              Canlı Önizleme
-            </span>
+            <button
+              type="button"
+              onClick={verileriYukle}
+              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md bg-[#0F172A] text-slate-300 border border-slate-700 hover:border-blue-500 transition-colors"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${yukleniyor ? 'animate-spin' : ''}`} />
+              <span>Yenile</span>
+            </button>
           </div>
 
           <div className="overflow-x-auto">
@@ -72,7 +96,7 @@ export default function DashboardView() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 text-sm">
-                {dashboardOzetKayitlari.map((kayit) => (
+                {ozetKayitlar.map((kayit) => (
                   <tr key={kayit.kod} className="hover:bg-slate-800/50 transition-colors">
                     <td className="py-3 px-3 font-mono text-xs text-blue-400">{kayit.kod}</td>
                     <td className="py-3 px-3 font-medium text-slate-100">{kayit.malzeme}</td>
@@ -83,6 +107,13 @@ export default function DashboardView() {
                     </td>
                   </tr>
                 ))}
+                {!yukleniyor && ozetKayitlar.length === 0 && (
+                  <tr>
+                    <td colSpan="5" className="py-6 text-center text-xs text-slate-400">
+                      Kayıt bulunamadı.
+                    </td>
+                  </tr>
+                )}
               </tbody>
             </table>
           </div>
@@ -99,9 +130,9 @@ export default function DashboardView() {
           </div>
 
           <div className="space-y-3 overflow-y-auto pr-1">
-            {canliKritikUyarilar.map((uyari) => (
+            {kritikUyarilar.map((uyari, idx) => (
               <div
-                key={uyari.id}
+                key={`${uyari.partiId}-${idx}`}
                 className="p-3.5 rounded-lg bg-[#0F172A] border border-slate-700/80 hover:border-red-500/40 transition-colors"
               >
                 <div className="flex items-center justify-between gap-2 mb-1.5">
@@ -112,6 +143,9 @@ export default function DashboardView() {
                 <p className="text-xs text-slate-400 mt-1">{uyari.detay}</p>
               </div>
             ))}
+            {!yukleniyor && kritikUyarilar.length === 0 && (
+              <p className="text-xs text-slate-400">Aktif kritik uyarı bulunmuyor.</p>
+            )}
           </div>
         </div>
       </div>

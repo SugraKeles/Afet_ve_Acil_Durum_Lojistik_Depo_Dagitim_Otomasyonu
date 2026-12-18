@@ -99,7 +99,7 @@ export default function LoginPage({ onGiris }) {
           </form>
 
           <p className="text-[11px] text-slate-400 text-center mt-5">
-            Adım 2 Görsel Kabuk • Kimlik doğrulama Adım 3&apos;te .NET 8 Web API ile bağlanacaktır.
+            Afet Lojistik Kriz Kontrol Merkezi • .NET 8 Web API &amp; SQLite
           </p>
         </div>
       </div>
