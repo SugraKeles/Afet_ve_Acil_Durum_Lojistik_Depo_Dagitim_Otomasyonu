@@ -378,6 +378,17 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         var talep = _db.YardimTalepleri.FirstOrDefault(t => t.Id == talepId)
             ?? throw new KeyNotFoundException($"Talep #{talepId} bulunamadı.");
 
+        if (_db.Sevkiyatlar.Any(s => s.TalepId == talepId))
+        {
+            throw new InvalidOperationException(
+                $"Talep TLP-{talepId} için sevkiyat oluşturulduğundan durumu değiştirilemez.");
+        }
+
+        if (talep.OnayDurumu == OnayDurumu.Reddedildi)
+        {
+            throw new InvalidOperationException("Reddedilmiş talep yeniden değerlendirilemez.");
+        }
+
         if (yeniDurum == OnayDurumu.Onaylandi)
             TalepDegerlendir(talep);
         else

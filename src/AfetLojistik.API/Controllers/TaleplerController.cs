@@ -46,5 +46,9 @@ public class TaleplerController : ControllerBase
         {
             return NotFound(new { hata = ex.Message });
         }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { hata = ex.Message });
+        }
     }
 }

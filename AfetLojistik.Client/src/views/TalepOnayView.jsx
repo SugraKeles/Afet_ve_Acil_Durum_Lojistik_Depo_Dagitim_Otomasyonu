@@ -2,9 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { CheckCircle2, XCircle, Send } from 'lucide-react';
 import { api } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
+import { durumEtiketi, rolEtiketi } from '../utils/etiketler';
 
 export default function TalepOnayView({ onBilgiGoster }) {
   const [talepler, setTalepler] = useState([]);
+  const [sevkiyatlar, setSevkiyatlar] = useState([]);
   const [malzemeler, setMalzemeler] = useState([]);
   const [aciliyetFiltre, setAciliyetFiltre] = useState('Tumu');
   const [form, setForm] = useState({
@@ -16,11 +18,13 @@ export default function TalepOnayView({ onBilgiGoster }) {
 
   const verileriYukle = async () => {
     try {
-      const [talepListesi, dashboardVeri] = await Promise.all([
+      const [talepListesi, sevkiyatListesi, dashboardVeri] = await Promise.all([
         api.getTalepler(),
+        api.getSevkiyatlar(),
         api.getDashboard()
       ]);
       setTalepler(talepListesi || []);
+      setSevkiyatlar(sevkiyatListesi || []);
       const malzemeList = dashboardVeri?.malzemeler || [];
       setMalzemeler(malzemeList);
       if (malzemeList.length > 0 && !malzemeList.some((m) => m.id === form.malzemeId)) {
@@ -34,6 +38,8 @@ export default function TalepOnayView({ onBilgiGoster }) {
   useEffect(() => {
     verileriYukle();
   }, []);
+
+  const sevkiyatliTalepIdleri = new Set(sevkiyatlar.map((s) => s.talepId));
 
   const filtrelenmisTalepler = talepler.filter(
     (t) => aciliyetFiltre === 'Tumu' || t.aciliyetSeviyesi === aciliyetFiltre
@@ -51,7 +57,7 @@ export default function TalepOnayView({ onBilgiGoster }) {
       await verileriYukle();
       onBilgiGoster(
         `Talep Değerlendirildi (${olusan.talepKodu})`,
-        `Onay zinciri sonucu: ${olusan.onayDurumu} (Yetkili Makam: ${olusan.onaylayanRol}).`,
+        `Onay zinciri sonucu: ${durumEtiketi(olusan.onayDurumu)} (Yetkili Makam: ${rolEtiketi(olusan.onaylayanRol)}).`,
         'basari'
       );
     } catch (err) {
@@ -65,12 +71,18 @@ export default function TalepOnayView({ onBilgiGoster }) {
       await verileriYukle();
       onBilgiGoster(
         `Talep Güncellendi (${guncel.talepKodu})`,
-        `Durum: ${guncel.onayDurumu} • Yetkili: ${guncel.onaylayanRol}`,
+        `Durum: ${durumEtiketi(guncel.onayDurumu)} • Yetkili: ${rolEtiketi(guncel.onaylayanRol)}`,
         yeniDurum === 'Reddedildi' ? 'bilgi' : 'basari'
       );
     } catch (err) {
       onBilgiGoster('İşlem Hatası', err.message, 'hata');
     }
+  };
+
+  const pasifDurumMetni = (talep, sevkiyatiVarMi) => {
+    if (sevkiyatiVarMi) return 'Sevkiyatta';
+    if (talep.onayDurumu === 'Reddedildi') return 'Sonuçlandı';
+    return 'Sevkiyat bekliyor';
   };
 
   return (
@@ -173,39 +185,56 @@ export default function TalepOnayView({ onBilgiGoster }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800 text-sm">
-              {filtrelenmisTalepler.map((talep) => (
-                <tr key={talep.id} className="hover:bg-slate-800/50 transition-colors">
-                  <td className="py-3 px-3 font-mono text-xs text-blue-400">{talep.talepKodu}</td>
-                  <td className="py-3 px-3 font-medium text-slate-100">{talep.talepEdenBolge}</td>
-                  <td className="py-3 px-3 text-slate-300">{talep.malzemeAdi}</td>
-                  <td className="py-3 px-3 font-semibold text-slate-100">{talep.istenenMiktar} Koli</td>
-                  <td className="py-3 px-3">
-                    <StatusBadge label={talep.aciliyetSeviyesi} />
-                  </td>
-                  <td className="py-3 px-3">
-                    <StatusBadge label={talep.onayDurumu} />
-                  </td>
-                  <td className="py-3 px-3 text-xs text-slate-300">{talep.onaylayanRol}</td>
-                  <td className="py-3 px-3 text-right space-x-2 whitespace-nowrap">
-                    <button
-                      type="button"
-                      onClick={() => handleDurumGuncelle(talep, 'Onaylandi')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25"
-                    >
-                      <CheckCircle2 className="w-3.5 h-3.5" />
-                      <span>Onayla</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleDurumGuncelle(talep, 'Reddedildi')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25"
-                    >
-                      <XCircle className="w-3.5 h-3.5" />
-                      <span>Reddet</span>
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {filtrelenmisTalepler.map((talep) => {
+                const sevkiyatiVarMi = sevkiyatliTalepIdleri.has(talep.id);
+                const onaylaGoster =
+                  talep.onayDurumu === 'Bekliyor' || talep.onayDurumu === 'UstMakamaAktarildi';
+                const reddetGoster =
+                  talep.onayDurumu !== 'Reddedildi' && !sevkiyatiVarMi;
+
+                return (
+                  <tr key={talep.id} className="hover:bg-slate-800/50 transition-colors">
+                    <td className="py-3 px-3 font-mono text-xs text-blue-400">{talep.talepKodu}</td>
+                    <td className="py-3 px-3 font-medium text-slate-100">{talep.talepEdenBolge}</td>
+                    <td className="py-3 px-3 text-slate-300">{talep.malzemeAdi}</td>
+                    <td className="py-3 px-3 font-semibold text-slate-100">{talep.istenenMiktar} Koli</td>
+                    <td className="py-3 px-3">
+                      <StatusBadge label={talep.aciliyetSeviyesi} />
+                    </td>
+                    <td className="py-3 px-3">
+                      <StatusBadge label={talep.onayDurumu} />
+                    </td>
+                    <td className="py-3 px-3 text-xs text-slate-300">{rolEtiketi(talep.onaylayanRol)}</td>
+                    <td className="py-3 px-3 text-right space-x-2 whitespace-nowrap">
+                      {onaylaGoster && (
+                        <button
+                          type="button"
+                          onClick={() => handleDurumGuncelle(talep, 'Onaylandi')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>Onayla</span>
+                        </button>
+                      )}
+                      {reddetGoster && (
+                        <button
+                          type="button"
+                          onClick={() => handleDurumGuncelle(talep, 'Reddedildi')}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25"
+                        >
+                          <XCircle className="w-3.5 h-3.5" />
+                          <span>Reddet</span>
+                        </button>
+                      )}
+                      {!onaylaGoster && !reddetGoster && (
+                        <span className="text-xs text-slate-400">
+                          {pasifDurumMetni(talep, sevkiyatiVarMi)}
+                        </span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
