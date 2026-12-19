@@ -66,8 +66,8 @@ public static class DbInitializer
 
         var talepler = new List<YardimTalebi>
         {
-            new() { Id = 501, TalepEdenBolge = "Hatay / Defne Sahra Hastanesi", MalzemeId = 6, IstenenMiktar = 320, AciliyetSeviyesi = AciliyetSeviyesi.Kritik, OnayDurumu = OnayDurumu.Bekliyor, OnaylayanRol = KullaniciRolu.AfetKoordinatoru, TalepTarihi = bugun },
-            new() { Id = 502, TalepEdenBolge = "Adıyaman / Gölbaşı Çadırkent", MalzemeId = 4, IstenenMiktar = 140, AciliyetSeviyesi = AciliyetSeviyesi.Yuksek, OnayDurumu = OnayDurumu.UstMakamaAktarildi, OnaylayanRol = KullaniciRolu.DepoMuduru, TalepTarihi = bugun },
+            new() { Id = 501, TalepEdenBolge = "Hatay / Defne Sahra Hastanesi", MalzemeId = 6, IstenenMiktar = 320, AciliyetSeviyesi = AciliyetSeviyesi.Kritik, OnayDurumu = OnayDurumu.Onaylandi, OnaylayanRol = KullaniciRolu.AfetKoordinatoru, TalepTarihi = bugun },
+            new() { Id = 502, TalepEdenBolge = "Adıyaman / Gölbaşı Çadırkent", MalzemeId = 4, IstenenMiktar = 140, AciliyetSeviyesi = AciliyetSeviyesi.Yuksek, OnayDurumu = OnayDurumu.Onaylandi, OnaylayanRol = KullaniciRolu.DepoMuduru, TalepTarihi = bugun },
             new() { Id = 503, TalepEdenBolge = "Kahramanmaraş / Pazarcık", MalzemeId = 5, IstenenMiktar = 40, AciliyetSeviyesi = AciliyetSeviyesi.Normal, OnayDurumu = OnayDurumu.Onaylandi, OnaylayanRol = KullaniciRolu.SahaSorumlusu, TalepTarihi = bugun.AddDays(-1) },
             new() { Id = 504, TalepEdenBolge = "Malatya / Doğanşehir", MalzemeId = 1, IstenenMiktar = 85, AciliyetSeviyesi = AciliyetSeviyesi.Kritik, OnayDurumu = OnayDurumu.Onaylandi, OnaylayanRol = KullaniciRolu.DepoMuduru, TalepTarihi = bugun.AddDays(-1) }
         };
