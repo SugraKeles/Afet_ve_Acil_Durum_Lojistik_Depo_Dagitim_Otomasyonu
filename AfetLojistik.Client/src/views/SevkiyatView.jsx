@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Truck, PlayCircle, CheckCheck, Snowflake } from 'lucide-react';
 import { api } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
+import { durumEtiketi } from '../utils/etiketler';
 
 export default function SevkiyatView({ onBilgiGoster, kullanici }) {
   const rolId = kullanici?.rolId;
@@ -13,24 +14,44 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
   const [talepler, setTalepler] = useState([]);
   const [depolar, setDepolar] = useState([]);
   const [form, setForm] = useState({
-    talepId: 503,
-    depoId: 3,
+    talepId: '',
+    depoId: '',
     aracTipi: 'Tır',
     aracPlaka: '06 AFD 402',
     aracKapasiteM3: 85,
     sogukZincirGerekli: false
   });
 
-  const verileriYukle = async () => {
+  const verileriYukle = async (secimiSifirla = false) => {
     try {
       const [sevkiyatList, talepList, dashboardVeri] = await Promise.all([
         api.getSevkiyatlar(),
         api.getTalepler(),
         api.getDashboard()
       ]);
-      setSevkiyatlar(sevkiyatList || []);
-      setTalepler(talepList || []);
-      setDepolar(dashboardVeri?.depolar || []);
+      const guvenliSevkiyatlar = sevkiyatList || [];
+      const guvenliTalepler = talepList || [];
+      const guvenliDepolar = dashboardVeri?.depolar || [];
+
+      setSevkiyatlar(guvenliSevkiyatlar);
+      setTalepler(guvenliTalepler);
+      setDepolar(guvenliDepolar);
+
+      const uygunlar = guvenliTalepler.filter(
+        (t) =>
+          t.onayDurumu === 'Onaylandi' &&
+          !guvenliSevkiyatlar.some((s) => s.talepId === t.id)
+      );
+
+      setForm((prev) => {
+        const talepGecerli = !secimiSifirla && uygunlar.some((t) => t.id === Number(prev.talepId));
+        const depoGecerli = guvenliDepolar.some((d) => d.id === Number(prev.depoId));
+        return {
+          ...prev,
+          talepId: talepGecerli ? prev.talepId : (uygunlar[0]?.id ?? ''),
+          depoId: depoGecerli ? prev.depoId : (guvenliDepolar[0]?.id ?? '')
+        };
+      });
     } catch (err) {
       onBilgiGoster('Sevkiyat Verisi Alınamadı', err.message, 'hata');
     }
@@ -40,10 +61,18 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
     verileriYukle();
   }, []);
 
-  const seciliTalep = talepler.find((t) => t.id === Number(form.talepId));
+  const uygunTalepler = talepler.filter(
+    (t) =>
+      t.onayDurumu === 'Onaylandi' &&
+      !sevkiyatlar.some((s) => s.talepId === t.id)
+  );
+
+  const seciliTalep = uygunTalepler.find((t) => t.id === Number(form.talepId));
 
   const handleOlustur = async (e) => {
     e.preventDefault();
+    if (uygunTalepler.length === 0) return;
+
     try {
       const paket = await api.createSevkiyat({
         talepId: Number(form.talepId),
@@ -53,7 +82,7 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
         aracKapasiteM3: Number(form.aracKapasiteM3),
         sogukZincirGerekli: form.sogukZincirGerekli
       });
-      await verileriYukle();
+      await verileriYukle(true);
       onBilgiGoster(
         'Sevkiyat Paketi Oluşturuldu',
         `SVK-${paket.sevkiyat?.id} (${paket.hedefBolge}) için stok düşüldü ve manifesto hazırlandı.`,
@@ -70,7 +99,7 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
       await verileriYukle();
       onBilgiGoster(
         `Durum Güncellendi (${guncel.sevkiyatKodu})`,
-        `Sevkiyat yeni durumu: ${guncel.durum}`,
+        `Sevkiyat yeni durumu: ${durumEtiketi(guncel.durum)}`,
         'basari'
       );
     } catch (err) {
@@ -96,14 +125,19 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
             <label className="block text-xs font-semibold text-slate-400 mb-1">Talep Seçimi</label>
             <select
               value={form.talepId}
-              onChange={(e) => setForm({ ...form, talepId: Number(e.target.value) })}
-              className="w-full bg-[#0F172A] border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-blue-500"
+              onChange={(e) => setForm({ ...form, talepId: e.target.value ? Number(e.target.value) : '' })}
+              disabled={uygunTalepler.length === 0}
+              className="w-full bg-[#0F172A] border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-blue-500 disabled:opacity-60"
             >
-              {talepler.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.talepKodu} — {t.talepEdenBolge} ({t.istenenMiktar} Koli)
-                </option>
-              ))}
+              {uygunTalepler.length === 0 ? (
+                <option value="">Sevkiyata hazır onaylı talep yok</option>
+              ) : (
+                uygunTalepler.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.talepKodu} — {t.talepEdenBolge} ({t.istenenMiktar} Koli)
+                  </option>
+                ))
+              )}
             </select>
           </div>
 
@@ -125,7 +159,7 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
             <input
               type="text"
               readOnly
-              value={seciliTalep?.talepEdenBolge || '-'}
+              value={seciliTalep?.talepEdenBolge || '—'}
               className="w-full bg-[#0F172A]/70 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-300"
             />
           </div>
@@ -181,7 +215,10 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
         <div className="mt-4 flex justify-end">
           <button
             type="submit"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-blue-600 hover:bg-blue-500 text-white transition-colors"
+            disabled={uygunTalepler.length === 0}
+            className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors ${
+              uygunTalepler.length === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-500'
+            }`}
           >
             <Truck className="w-4 h-4" />
             <span>Sevkiyat Paketi Oluştur</span>
@@ -207,7 +244,11 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800 text-sm">
-              {sevkiyatlar.map((svk) => (
+              {sevkiyatlar.map((svk) => {
+                const yolaCikarGoster = svk.durum === 'Hazirlaniyor' && yolaCikarabilir;
+                const teslimEdildiGoster = svk.durum === 'Yolda' && teslimEdebilir;
+
+                return (
                 <tr key={svk.id} className="hover:bg-slate-800/50 transition-colors">
                   <td className="py-3 px-3">
                     <p className="font-mono text-xs text-blue-400">{svk.sevkiyatKodu}</p>
@@ -223,29 +264,36 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
                     <StatusBadge label={svk.durum} />
                   </td>
                   <td className="py-3 px-3 text-right space-x-2 whitespace-nowrap">
-                    {yolaCikarabilir && (
-                    <button
-                      type="button"
-                      onClick={() => handleDurumGecisi(svk, 'Yolda')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25"
-                    >
-                      <PlayCircle className="w-3.5 h-3.5" />
-                      <span>Yola Çıkar</span>
-                    </button>
+                    {yolaCikarGoster && (
+                      <button
+                        type="button"
+                        onClick={() => handleDurumGecisi(svk, 'Yolda')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-orange-500/15 text-orange-400 border border-orange-500/30 hover:bg-orange-500/25"
+                      >
+                        <PlayCircle className="w-3.5 h-3.5" />
+                        <span>Yola Çıkar</span>
+                      </button>
                     )}
-                    {teslimEdebilir && (
-                    <button
-                      type="button"
-                      onClick={() => handleDurumGecisi(svk, 'TeslimEdildi')}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25"
-                    >
-                      <CheckCheck className="w-3.5 h-3.5" />
-                      <span>Teslim Edildi</span>
-                    </button>
+                    {teslimEdildiGoster && (
+                      <button
+                        type="button"
+                        onClick={() => handleDurumGecisi(svk, 'TeslimEdildi')}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 hover:bg-emerald-500/25"
+                      >
+                        <CheckCheck className="w-3.5 h-3.5" />
+                        <span>Teslim Edildi</span>
+                      </button>
+                    )}
+                    {svk.durum === 'TeslimEdildi' && (
+                      <span className="text-xs text-slate-400">Tamamlandı</span>
+                    )}
+                    {!yolaCikarGoster && !teslimEdildiGoster && svk.durum !== 'TeslimEdildi' && (
+                      <span className="text-xs text-slate-400">—</span>
                     )}
                   </td>
                 </tr>
-              ))}
+                );
+              })}
             </tbody>
           </table>
         </div>

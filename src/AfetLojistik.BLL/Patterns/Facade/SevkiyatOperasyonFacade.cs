@@ -56,27 +56,38 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         var talep = _db.YardimTalepleri.FirstOrDefault(t => t.Id == talepId)
             ?? throw new KeyNotFoundException($"Talep #{talepId} bulunamadı.");
 
+        if (talep.OnayDurumu != OnayDurumu.Onaylandi)
+        {
+            throw new InvalidOperationException(
+                $"Talep TLP-{talepId} onaylanmadan sevkiyat oluşturulamaz (durum: {talep.OnayDurumu}).");
+        }
+
+        if (_db.Sevkiyatlar.Any(s => s.TalepId == talepId))
+        {
+            throw new InvalidOperationException(
+                $"Talep TLP-{talepId} için zaten sevkiyat oluşturulmuş.");
+        }
+
         var malzeme = _db.Malzemeler.FirstOrDefault(m => m.Id == talep.MalzemeId)
             ?? throw new KeyNotFoundException($"Malzeme #{talep.MalzemeId} bulunamadı.");
 
         var depo = _db.Depolar.FirstOrDefault(d => d.Id == depoId)
             ?? throw new KeyNotFoundException($"Depo #{depoId} bulunamadı.");
 
-        // 1. Strategy: Malzeme kategorisine göre uygun stok çıkış stratejisiyle partileri seçer.
+        // 1. Strategy: Yalnızca seçilen depodaki uygun partilerden kategori stratejisine göre seçim yapar.
         var adayPartiler = _db.StokPartileri
-            .Where(p => p.MalzemeId == malzeme.Id && p.Miktar > 0)
-            .OrderByDescending(p => p.DepoId == depoId)
+            .Where(p => p.MalzemeId == malzeme.Id && p.Miktar > 0 && p.DepoId == depoId)
             .ToList();
 
-        var strateji = StokCikisStrategySecici.StratejiGetir(malzeme.Kategori);
-        var secilenPartiler = strateji.CikisPartileriniSec(adayPartiler, talep.IstenenMiktar, talep.AciliyetSeviyesi);
-
-        int toplamMevcut = secilenPartiler.Sum(p => p.Miktar);
+        int toplamMevcut = adayPartiler.Sum(p => p.Miktar);
         if (toplamMevcut < talep.IstenenMiktar)
         {
             throw new InvalidOperationException(
-                $"Yetersiz stok: '{malzeme.MalzemeAdi}' için gereken {talep.IstenenMiktar} koli, mevcut {toplamMevcut} koli.");
+                $"Yetersiz stok: '{malzeme.MalzemeAdi}' için {depo.DepoAdi} deposunda gereken {talep.IstenenMiktar} koli yok, mevcut {toplamMevcut} koli.");
         }
+
+        var strateji = StokCikisStrategySecici.StratejiGetir(malzeme.Kategori);
+        var secilenPartiler = strateji.CikisPartileriniSec(adayPartiler, talep.IstenenMiktar, talep.AciliyetSeviyesi);
 
         // 2. Builder: Araç kapasite kontrolü ile sevkiyat manifestosunu adım adım oluşturur.
         _builder
@@ -366,6 +377,17 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
     {
         var talep = _db.YardimTalepleri.FirstOrDefault(t => t.Id == talepId)
             ?? throw new KeyNotFoundException($"Talep #{talepId} bulunamadı.");
+
+        if (_db.Sevkiyatlar.Any(s => s.TalepId == talepId))
+        {
+            throw new InvalidOperationException(
+                $"Talep TLP-{talepId} için sevkiyat oluşturulduğundan durumu değiştirilemez.");
+        }
+
+        if (talep.OnayDurumu == OnayDurumu.Reddedildi)
+        {
+            throw new InvalidOperationException("Reddedilmiş talep yeniden değerlendirilemez.");
+        }
 
         if (yeniDurum == OnayDurumu.Onaylandi)
             TalepDegerlendir(talep);
