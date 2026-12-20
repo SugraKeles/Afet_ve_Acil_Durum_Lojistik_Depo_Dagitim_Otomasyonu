@@ -14,6 +14,7 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
   const [sevkiyatlar, setSevkiyatlar] = useState([]);
   const [talepler, setTalepler] = useState([]);
   const [depolar, setDepolar] = useState([]);
+  const [stoklar, setStoklar] = useState([]);
   const [form, setForm] = useState({
     talepId: '',
     depoId: '',
@@ -23,20 +24,55 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
     sogukZincirGerekli: false
   });
 
+  const depoStoguHesapla = (stokListesi, talep, depoId) => {
+    if (!talep) return 0;
+    return stokListesi
+      .filter((s) => s.malzemeId === talep.malzemeId && s.depoId === Number(depoId) && s.miktar > 0)
+      .reduce((toplam, s) => toplam + s.miktar, 0);
+  };
+
+  const depoStogu = (talep, depoId) => depoStoguHesapla(stoklar, talep, depoId);
+
+  const yeterliMi = (talep, depoId) =>
+    Boolean(talep) && depoStogu(talep, depoId) >= talep.istenenMiktar;
+
+  const uygunDepoSec = (stokListesi, depoListesi, talep, mevcutDepoId) => {
+    const mevcutGecerli = depoListesi.some((d) => d.id === Number(mevcutDepoId));
+    if (!talep) {
+      return mevcutGecerli ? mevcutDepoId : (depoListesi[0]?.id ?? '');
+    }
+
+    if (mevcutGecerli && depoStoguHesapla(stokListesi, talep, mevcutDepoId) >= talep.istenenMiktar) {
+      return mevcutDepoId;
+    }
+
+    const ilkYeterli = depoListesi.find(
+      (d) => depoStoguHesapla(stokListesi, talep, d.id) >= talep.istenenMiktar
+    );
+    if (ilkYeterli) {
+      return ilkYeterli.id;
+    }
+
+    return mevcutGecerli ? mevcutDepoId : (depoListesi[0]?.id ?? '');
+  };
+
   const verileriYukle = async (secimiSifirla = false) => {
     try {
-      const [sevkiyatList, talepList, dashboardVeri] = await Promise.all([
+      const [sevkiyatList, talepList, dashboardVeri, stokList] = await Promise.all([
         api.getSevkiyatlar(),
         api.getTalepler(),
-        api.getDashboard()
+        api.getDashboard(),
+        api.getStok()
       ]);
       const guvenliSevkiyatlar = sevkiyatList || [];
       const guvenliTalepler = talepList || [];
       const guvenliDepolar = dashboardVeri?.depolar || [];
+      const guvenliStoklar = stokList || [];
 
       setSevkiyatlar(guvenliSevkiyatlar);
       setTalepler(guvenliTalepler);
       setDepolar(guvenliDepolar);
+      setStoklar(guvenliStoklar);
 
       const uygunlar = guvenliTalepler.filter(
         (t) =>
@@ -46,11 +82,12 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
 
       setForm((prev) => {
         const talepGecerli = !secimiSifirla && uygunlar.some((t) => t.id === Number(prev.talepId));
-        const depoGecerli = guvenliDepolar.some((d) => d.id === Number(prev.depoId));
+        const secilecekTalepId = talepGecerli ? prev.talepId : (uygunlar[0]?.id ?? '');
+        const secilecekTalep = uygunlar.find((t) => t.id === Number(secilecekTalepId));
         return {
           ...prev,
-          talepId: talepGecerli ? prev.talepId : (uygunlar[0]?.id ?? ''),
-          depoId: depoGecerli ? prev.depoId : (guvenliDepolar[0]?.id ?? '')
+          talepId: secilecekTalepId,
+          depoId: uygunDepoSec(guvenliStoklar, guvenliDepolar, secilecekTalep, prev.depoId)
         };
       });
     } catch (err) {
@@ -72,10 +109,20 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
   );
 
   const seciliTalep = uygunTalepler.find((t) => t.id === Number(form.talepId));
+  const seciliTalepYeterliDepolar = seciliTalep
+    ? depolar.filter((d) => yeterliMi(seciliTalep, d.id))
+    : [];
+  const seciliDepoYeterliMi = seciliTalep ? yeterliMi(seciliTalep, form.depoId) : false;
+  const olusturmaDevreDisi =
+    uygunTalepler.length === 0 || !seciliTalep || !seciliDepoYeterliMi;
 
   const handleOlustur = async (e) => {
     e.preventDefault();
     if (uygunTalepler.length === 0) return;
+    if (!seciliTalep || !yeterliMi(seciliTalep, form.depoId)) {
+      onBilgiGoster('Yetersiz Stok', 'Seçili depoda yeterli stok yok.', 'hata');
+      return;
+    }
 
     try {
       const paket = await api.createSevkiyat({
@@ -146,6 +193,7 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
                   <th className="py-3 px-3">Malzeme</th>
                   <th className="py-3 px-3">Miktar</th>
                   <th className="py-3 px-3">Aciliyet</th>
+                  <th className="py-3 px-3">Uygun Depo</th>
                   <th className="py-3 px-3">Onaylayan</th>
                   <th className="py-3 px-3 text-right">İşlem</th>
                 </tr>
@@ -153,6 +201,14 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
               <tbody className="divide-y divide-slate-800 text-sm">
                 {uygunTalepler.map((t) => {
                   const seciliMi = Number(form.talepId) === t.id;
+                  const uygunDepoAdlari = depolar
+                    .filter((d) => yeterliMi(t, d.id))
+                    .map((d) => d.depoAdi);
+                  const uygunDepoMetni =
+                    uygunDepoAdlari.length <= 2
+                      ? uygunDepoAdlari.join(', ')
+                      : `${uygunDepoAdlari.slice(0, 2).join(', ')} +${uygunDepoAdlari.length - 2}`;
+
                   return (
                     <tr
                       key={t.id}
@@ -168,6 +224,15 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
                         <StatusBadge label={t.aciliyetSeviyesi} />
                       </td>
                       <td className="py-3 px-3 text-xs text-slate-300">
+                        {uygunDepoAdlari.length === 0 ? (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-red-500/15 text-red-400 border-red-500/30">
+                            Stok yetersiz
+                          </span>
+                        ) : (
+                          <span>{uygunDepoMetni}</span>
+                        )}
+                      </td>
+                      <td className="py-3 px-3 text-xs text-slate-300">
                         <p className="font-medium text-slate-200">{t.onaylayanKullanici}</p>
                         <p className="text-[11px] text-slate-400">{rolEtiketi(t.onaylayanRol)}</p>
                       </td>
@@ -176,7 +241,11 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
                           <button
                             type="button"
                             onClick={() => {
-                              setForm((prev) => ({ ...prev, talepId: t.id }));
+                              setForm((prev) => ({
+                                ...prev,
+                                talepId: t.id,
+                                depoId: uygunDepoSec(stoklar, depolar, t, prev.depoId)
+                              }));
                               formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                             }}
                             className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/35 hover:bg-blue-600/30 transition-colors"
@@ -214,7 +283,15 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
             <label className="block text-xs font-semibold text-slate-400 mb-1">Talep Seçimi</label>
             <select
               value={form.talepId}
-              onChange={(e) => setForm({ ...form, talepId: e.target.value ? Number(e.target.value) : '' })}
+              onChange={(e) => {
+                const yeniTalepId = e.target.value ? Number(e.target.value) : '';
+                const yeniTalep = uygunTalepler.find((t) => t.id === yeniTalepId);
+                setForm((prev) => ({
+                  ...prev,
+                  talepId: yeniTalepId,
+                  depoId: uygunDepoSec(stoklar, depolar, yeniTalep, prev.depoId)
+                }));
+              }}
               disabled={uygunTalepler.length === 0}
               className="w-full bg-[#0F172A] border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-blue-500 disabled:opacity-60"
             >
@@ -237,10 +314,30 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
               onChange={(e) => setForm({ ...form, depoId: Number(e.target.value) })}
               className="w-full bg-[#0F172A] border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-blue-500"
             >
-              {depolar.map((d) => (
-                <option key={d.id} value={d.id}>{d.depoAdi}</option>
-              ))}
+              {depolar.map((d) => {
+                if (!seciliTalep) {
+                  return <option key={d.id} value={d.id}>{d.depoAdi}</option>;
+                }
+                const stok = depoStogu(seciliTalep, d.id);
+                const yeterli = stok >= seciliTalep.istenenMiktar;
+                return (
+                  <option key={d.id} value={d.id} disabled={!yeterli}>
+                    {d.depoAdi} — {stok} koli{yeterli ? '' : ' (yetersiz)'}
+                  </option>
+                );
+              })}
             </select>
+            {seciliTalep && (
+              seciliTalepYeterliDepolar.length === 0 ? (
+                <p className="mt-1.5 text-xs font-medium text-red-400">
+                  Hiçbir depoda bu talep için yeterli stok yok (gereken {seciliTalep.istenenMiktar} koli).
+                </p>
+              ) : (
+                <p className="mt-1.5 text-[11px] text-slate-400">
+                  Depo stokları: {depolar.map((d) => `${d.depoAdi}: ${depoStogu(seciliTalep, d.id)}`).join(', ')}
+                </p>
+              )
+            )}
           </div>
 
           <div>
@@ -304,9 +401,9 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
         <div className="mt-4 flex justify-end">
           <button
             type="submit"
-            disabled={uygunTalepler.length === 0}
+            disabled={olusturmaDevreDisi}
             className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-lg text-sm font-semibold bg-blue-600 text-white transition-colors ${
-              uygunTalepler.length === 0 ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-500'
+              olusturmaDevreDisi ? 'opacity-50 cursor-not-allowed' : 'hover:bg-blue-500'
             }`}
           >
             <Truck className="w-4 h-4" />
