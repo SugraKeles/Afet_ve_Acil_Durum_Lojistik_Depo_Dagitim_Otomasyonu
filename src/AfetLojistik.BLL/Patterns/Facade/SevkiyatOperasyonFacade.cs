@@ -212,17 +212,6 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         return _db.StokPartileri.Where(p => uyariliPartiIdleri.Contains(p.Id)).ToList();
     }
 
-    public void HariciVeriAktar(string dosyaYolu, string kaynakTipi)
-    {
-        IVeriAktarimAdapter adapter = kaynakTipi.Contains("JSON", StringComparison.OrdinalIgnoreCase)
-            ? new JsonVeriAktarimAdapter()
-            : new CsvVeriAktarimAdapter();
-
-        var partiler = adapter.VeriIceAktar(dosyaYolu);
-        foreach (var parti in partiler)
-            StokGirisYap(parti);
-    }
-
     public DashboardVeriDto DashboardGetir()
     {
         var anlikUyarilar = TumStoklariTarayarakUyarilariGuncelle();
@@ -513,36 +502,71 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
 
     public VeriAktarimSonucDto HariciVeriIceAktar(VeriAktarimIstekDto istek)
     {
-        IVeriAktarimAdapter adapter = istek.KaynakFormat.Contains("JSON", StringComparison.OrdinalIgnoreCase)
-            ? new JsonVeriAktarimAdapter()
-            : new CsvVeriAktarimAdapter();
+        var adapter = VeriAktarimAdapterSecici.AdapterGetir(istek.KaynakFormat);
+        var cozumleyici = new VeriReferansCozumleyici(_db);
 
         if (istek.VeriTuru.Equals("YardimTalepleri", StringComparison.OrdinalIgnoreCase))
         {
-            var talepler = adapter.TalepVerisiIceAktar(istek.Icerik);
-            foreach (var t in talepler)
+            var donusum = adapter.TalepleriDonustur(istek.Icerik, cozumleyici);
+            foreach (var kayit in donusum.Kayitlar)
             {
-                TalepDegerlendir(t);
-                _db.YardimTalepleri.Add(t);
+                TalepDegerlendir(kayit.Veri);
+                _db.YardimTalepleri.Add(kayit.Veri);
             }
-            _db.SaveChanges();
+            if (donusum.Kayitlar.Count > 0)
+                _db.SaveChanges();
+
+            var hatalar = donusum.Hatalar
+                .OrderBy(h => h.SatirNo)
+                .Select(h => new VeriAktarimSatirHatasiDto(h.SatirNo, h.HamVeri, h.Neden))
+                .ToList();
+
+            string mesaj = hatalar.Count == 0
+                ? $"{donusum.Kayitlar.Count} adet saha talebi Adapter ile dönüştürülüp onay zincirine alındı (yetkili makama yönlendirildi)."
+                : $"{donusum.Kayitlar.Count} kayıt aktarıldı, {hatalar.Count} satır reddedildi (ayrıntılar hata listesinde).";
 
             return new VeriAktarimSonucDto(
                 istek.KaynakFormat,
                 istek.VeriTuru,
-                talepler.Count,
-                $"{talepler.Count} adet saha talebi Adapter ile dönüştürülüp onay zincirine alındı (yetkili makama yönlendirildi).");
+                donusum.Kayitlar.Count,
+                mesaj,
+                hatalar.Count,
+                hatalar);
         }
 
-        var partiler = adapter.VeriIceAktar(istek.Icerik);
-        foreach (var p in partiler)
-            StokGirisYap(p);
+        var stokDonusum = adapter.StokPartileriniDonustur(istek.Icerik, cozumleyici);
+        var birlesikHatalar = new List<AktarimSatirHatasi>(stokDonusum.Hatalar);
+        int eklenenSayisi = 0;
+
+        foreach (var kayit in stokDonusum.Kayitlar)
+        {
+            try
+            {
+                StokGirisYap(kayit.Veri);
+                eklenenSayisi++;
+            }
+            catch (Exception ex) when (ex is InvalidOperationException or KeyNotFoundException)
+            {
+                birlesikHatalar.Add(new AktarimSatirHatasi(kayit.SatirNo, kayit.HamVeri, ex.Message));
+            }
+        }
+
+        var siraliHatalar = birlesikHatalar
+            .OrderBy(h => h.SatirNo)
+            .Select(h => new VeriAktarimSatirHatasiDto(h.SatirNo, h.HamVeri, h.Neden))
+            .ToList();
+
+        string stokMesaj = siraliHatalar.Count == 0
+            ? $"{eklenenSayisi} adet stok partisi Adapter ile dönüştürülüp depoya eklendi."
+            : $"{eklenenSayisi} kayıt aktarıldı, {siraliHatalar.Count} satır reddedildi (ayrıntılar hata listesinde).";
 
         return new VeriAktarimSonucDto(
             istek.KaynakFormat,
             istek.VeriTuru,
-            partiler.Count,
-            $"{partiler.Count} adet stok partisi Adapter ile dönüştürülüp depoya eklendi.");
+            eklenenSayisi,
+            stokMesaj,
+            siraliHatalar.Count,
+            siraliHatalar);
     }
 
     private int DepoMalzemeToplamiGetir(int depoId, int malzemeId) =>

@@ -129,8 +129,15 @@ public sealed record VeriAktarimIstekDto(
     string VeriTuru,
     string Icerik);
 
+public sealed record VeriAktarimSatirHatasiDto(
+    int SatirNo,
+    string HamVeri,
+    string Neden);
+
 public sealed record VeriAktarimSonucDto(
     string KaynakFormat,
     string VeriTuru,
     int AktarilanKayitSayisi,
-    string Mesaj);
+    string Mesaj,
+    int ReddedilenSatirSayisi,
+    List<VeriAktarimSatirHatasiDto> Hatalar);

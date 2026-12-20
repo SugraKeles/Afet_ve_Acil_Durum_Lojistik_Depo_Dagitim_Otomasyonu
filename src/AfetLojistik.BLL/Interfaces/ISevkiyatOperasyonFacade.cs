@@ -22,7 +22,6 @@ public interface ISevkiyatOperasyonFacade
     OnayDurumu TalepDegerlendir(YardimTalebi talep);
     void SevkiyatDurumIlerlet(Sevkiyat sevkiyat, SevkiyatDurumu hedefDurum);
     List<StokPartisi> KritikUyarilariGetir();
-    void HariciVeriAktar(string dosyaYolu, string kaynakTipi);
 
     DashboardVeriDto DashboardGetir();
     List<StokPartisiDetayDto> StoklariGetir();
