@@ -8,7 +8,8 @@ import {
   LogOut,
   ShieldAlert
 } from 'lucide-react';
-import { rolEtiketi, sekmeGorunurMu } from '../utils/yetkiler';
+import { rolEtiketi } from '../utils/etiketler';
+import { sekmeGorunurMu } from '../utils/yetkiler';
 
 const MENU_OGELERI = [
   { id: 'dashboard', baslik: 'Dashboard', ikon: LayoutDashboard },

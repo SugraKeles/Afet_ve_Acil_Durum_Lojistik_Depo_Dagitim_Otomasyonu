@@ -1,14 +1,3 @@
-export const ROL_ETIKETLERI = {
-  AfetKoordinatoru: 'Afet Bölge Koordinatörü',
-  DepoMuduru: 'Depo Müdürü',
-  SahaSorumlusu: 'Saha Sorumlusu',
-  Operator: 'Depo Operatörü'
-};
-
-export function rolEtiketi(rolId) {
-  return ROL_ETIKETLERI[rolId] || rolId || '';
-}
-
 const TUM_ROLLER = ['SahaSorumlusu', 'DepoMuduru', 'AfetKoordinatoru', 'Operator'];
 
 export const SEKME_ROLLERI = {

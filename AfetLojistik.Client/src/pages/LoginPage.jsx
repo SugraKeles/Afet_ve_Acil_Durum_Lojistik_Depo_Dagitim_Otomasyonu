@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ShieldAlert, Lock, User } from 'lucide-react';
 import { api } from '../services/api';
-import { rolEtiketi } from '../utils/yetkiler';
+import { rolEtiketi } from '../utils/etiketler';
 
 const DEMO_HESAPLAR = [
   { kullaniciAdi: 'koordinator.ahmet', rol: 'AfetKoordinatoru' },
