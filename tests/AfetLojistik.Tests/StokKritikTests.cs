@@ -1,6 +1,7 @@
 using AfetLojistik.BLL.Patterns.Builder;
 using AfetLojistik.BLL.Patterns.Facade;
 using AfetLojistik.BLL.Patterns.Observer;
+using AfetLojistik.BLL.Services;
 using AfetLojistik.DAL.Context;
 using AfetLojistik.Entities.Enums;
 using AfetLojistik.Entities.Models;
@@ -16,6 +17,7 @@ public class StokKritikTests : IDisposable
     private readonly StokIzleyici _stokIzleyici;
     private readonly KritikUyariGozlemcisi _gozlemci;
     private readonly SevkiyatOperasyonFacade _facade;
+    private readonly OperasyonSorguServisi _sorgu;
 
     public StokKritikTests()
     {
@@ -36,6 +38,7 @@ public class StokKritikTests : IDisposable
             new SevkiyatPaketiBuilder(),
             _stokIzleyici,
             _gozlemci);
+        _sorgu = new OperasyonSorguServisi(_db, _stokIzleyici, _gozlemci);
     }
 
     public void Dispose()
@@ -55,7 +58,7 @@ public class StokKritikTests : IDisposable
             new StokPartisi { Id = 2, DepoId = 1, MalzemeId = 1, Miktar = 30, GirisTarihi = DateTime.Today, SonKullanmaTarihi = DateTime.Today.AddDays(40), RafKodu = "A-02" });
         _db.SaveChanges();
 
-        var dashboard = _facade.DashboardGetir();
+        var dashboard = _sorgu.DashboardGetir();
 
         Assert.DoesNotContain(dashboard.KritikUyarilar, u => u.Seviye == "KRİTİK");
         Assert.Equal("0 Kalem", dashboard.Kpis.Single(k => k.Id == "kritik-urun").Deger);
@@ -71,7 +74,7 @@ public class StokKritikTests : IDisposable
             new StokPartisi { Id = 2, DepoId = 1, MalzemeId = 1, Miktar = 25, GirisTarihi = DateTime.Today, SonKullanmaTarihi = DateTime.Today.AddDays(40), RafKodu = "A-02" });
         _db.SaveChanges();
 
-        var dashboard = _facade.DashboardGetir();
+        var dashboard = _sorgu.DashboardGetir();
 
         var kritik = Assert.Single(dashboard.KritikUyarilar.Where(u => u.Seviye == "KRİTİK"));
         Assert.Equal(1, kritik.PartiId);
@@ -90,7 +93,7 @@ public class StokKritikTests : IDisposable
             new StokPartisi { Id = 2, DepoId = 2, MalzemeId = 1, Miktar = 10, GirisTarihi = DateTime.Today, SonKullanmaTarihi = DateTime.Today.AddDays(60), RafKodu = "B-01" });
         _db.SaveChanges();
 
-        var dashboard = _facade.DashboardGetir();
+        var dashboard = _sorgu.DashboardGetir();
 
         var kritik = Assert.Single(dashboard.KritikUyarilar.Where(u => u.Seviye == "KRİTİK"));
         Assert.Equal(2, kritik.PartiId);
@@ -112,7 +115,7 @@ public class StokKritikTests : IDisposable
             new StokPartisi { Id = 4, DepoId = 2, MalzemeId = 1, Miktar = 25, GirisTarihi = DateTime.Today, RafKodu = "B-02" });
         _db.SaveChanges();
 
-        var sonuc = _facade.StoklariGetir();
+        var sonuc = _sorgu.StoklariGetir();
 
         Assert.False(sonuc.Single(p => p.Id == 1).KritikMi);
         Assert.False(sonuc.Single(p => p.Id == 2).KritikMi);
@@ -148,7 +151,7 @@ public class StokKritikTests : IDisposable
         _db.StokPartileri.Add(new StokPartisi { Id = 1, DepoId = 1, MalzemeId = 1, Miktar = 40, GirisTarihi = DateTime.Today, SonKullanmaTarihi = DateTime.Today.AddMonths(6), RafKodu = "A-01" });
         _db.SaveChanges();
 
-        var ilkDashboard = _facade.DashboardGetir();
+        var ilkDashboard = _sorgu.DashboardGetir();
         Assert.Contains(ilkDashboard.KritikUyarilar, u => u.Seviye == "KRİTİK");
 
         _facade.StokGirisYap(new StokPartisi
@@ -160,7 +163,7 @@ public class StokKritikTests : IDisposable
             SonKullanmaTarihi = DateTime.Today.AddMonths(6)
         });
 
-        var ikinciDashboard = _facade.DashboardGetir();
+        var ikinciDashboard = _sorgu.DashboardGetir();
         Assert.DoesNotContain(ikinciDashboard.KritikUyarilar, u => u.Seviye == "KRİTİK");
         Assert.Equal("0 Kalem", ikinciDashboard.Kpis.Single(k => k.Id == "kritik-urun").Deger);
     }

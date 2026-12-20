@@ -5,7 +5,6 @@ using AfetLojistik.BLL.Patterns.Adapter;
 using AfetLojistik.BLL.Patterns.Builder;
 using AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 using AfetLojistik.BLL.Patterns.Observer;
-using AfetLojistik.BLL.Patterns.Singleton;
 using AfetLojistik.BLL.Patterns.State;
 using AfetLojistik.BLL.Patterns.Strategy;
 using AfetLojistik.BLL.Services;
@@ -17,12 +16,11 @@ namespace AfetLojistik.BLL.Patterns.Facade;
 
 /// <summary>
 /// Facade Deseni: Stok stratejisi, onay zinciri, durum makinesi, gözlemci, adaptör ve paket oluşturucu
-/// alt sistemlerini tek giriş kapısı arkasında koordine ederek API katmanını sadeleştirir (SOLID: SRP &amp; DIP).
+/// alt sistemlerini komut tarafında (yazma işlemleri) tek giriş kapısı arkasında koordine eder.
+/// Salt okuma sorguları OperasyonSorguServisi'ndedir (SRP).
 /// </summary>
 public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
 {
-    private static readonly object _uyariTaramaKilidi = new();
-
     private readonly AfetLojistikDbContext _db;
     private readonly ISevkiyatPaketiBuilder _builder;
     private readonly StokIzleyici _stokIzleyici;
@@ -40,13 +38,7 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         _stokIzleyici = stokIzleyici;
         _uyariGozlemcisi = uyariGozlemcisi;
         _stokIzleyici.AboneEkle(_uyariGozlemcisi);
-
-        // Chain of Responsibility zinciri oluşturulur: Saha Sorumlusu -> Depo Müdürü -> Afet Koordinatörü.
-        var saha = new SahaSorumlusuHandler();
-        var mudur = new DepoMuduruHandler();
-        var koordinator = new AfetKoordinatoruHandler();
-        saha.SetNext(mudur).SetNext(koordinator);
-        _onayZinciri = saha;
+        _onayZinciri = TalepOnayZinciriFabrikasi.Olustur();
     }
 
     public SevkiyatPaketi SevkiyatOlustur(
@@ -205,106 +197,6 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         }
     }
 
-    public List<StokPartisi> KritikUyarilariGetir()
-    {
-        var anlikUyarilar = TumStoklariTarayarakUyarilariGuncelle();
-        var uyariliPartiIdleri = anlikUyarilar.Select(u => u.PartiId).ToHashSet();
-        return _db.StokPartileri.Where(p => uyariliPartiIdleri.Contains(p.Id)).ToList();
-    }
-
-    public DashboardVeriDto DashboardGetir()
-    {
-        var anlikUyarilar = TumStoklariTarayarakUyarilariGuncelle();
-
-        var depolar = _db.Depolar.ToList();
-        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
-        var partiler = _db.StokPartileri.ToList();
-        var grupToplamlari = GrupToplamlariOlustur(partiler);
-        var sevkiyatlar = _db.Sevkiyatlar.OrderByDescending(s => s.Id).ToList();
-        var talepler = _db.YardimTalepleri.ToDictionary(t => t.Id);
-
-        int toplamStok = partiler.Sum(p => p.Miktar);
-        double toplamKapasite = depolar.Sum(d => d.ToplamKapasiteM3);
-        double mevcutDoluluk = depolar.Sum(d => d.MevcutDolulukM3);
-        double dolulukYuzdesi = toplamKapasite > 0 ? Math.Round(mevcutDoluluk / toplamKapasite * 100, 1) : 0;
-
-        int kritikKalemSayisi = grupToplamlari.Count(kv =>
-            malzemeler.TryGetValue(kv.Key.MalzemeId, out var m) && kv.Value < m.KritikEsik);
-
-        int sktEsik = DepoKonfigurasyon.Instance.SktUyariGunEsigi;
-        int sktYakinSayisi = partiler.Count(p =>
-            p.SonKullanmaTarihi.HasValue && (p.SonKullanmaTarihi.Value.Date - DateTime.Today).Days <= sktEsik);
-
-        int yoldaSayisi = sevkiyatlar.Count(s => s.Durum == SevkiyatDurumu.Yolda);
-        int hazirlaniyorSayisi = sevkiyatlar.Count(s => s.Durum == SevkiyatDurumu.Hazirlaniyor);
-
-        var kpis = new List<KpiOzetDto>
-        {
-            new("toplam-stok", "Toplam Stok", $"{toplamStok:N0} Koli", $"Depo Doluluğu: %{dolulukYuzdesi} (m³)", "blue"),
-            new("kritik-urun", "Kritik Seviyedeki Ürünler", $"{kritikKalemSayisi} Kalem", "Kritik eşik altında acil ikmal", "red"),
-            new("skt-yakin", $"SKT < {sktEsik} Gün Ürünler", $"{sktYakinSayisi} Parti", "FEFO öncelikli çıkış önerilir", "orange"),
-            new("aktif-sevkiyat", "Aktif Sevkiyatlar", $"{yoldaSayisi + hazirlaniyorSayisi} Araç", $"{yoldaSayisi} Yolda • {hazirlaniyorSayisi} Hazırlanıyor", "emerald")
-        };
-
-        var ozetKayitlar = new List<DashboardHareketDto>();
-        foreach (var svk in sevkiyatlar.Take(3))
-        {
-            talepler.TryGetValue(svk.TalepId, out var tlp);
-            Malzeme? malzeme = tlp is not null && malzemeler.TryGetValue(tlp.MalzemeId, out var m) ? m : null;
-            ozetKayitlar.Add(new DashboardHareketDto(
-                $"SVK-{svk.Id}",
-                malzeme?.MalzemeAdi ?? $"Talep #{svk.TalepId}",
-                tlp?.TalepEdenBolge ?? svk.AracPlaka,
-                tlp is not null ? $"{tlp.IstenenMiktar} Koli" : "-",
-                malzeme?.Kategori.ToString() ?? "Lojistik",
-                svk.Durum.ToString()));
-        }
-
-        foreach (var p in partiler.OrderBy(p => p.SonKullanmaTarihi ?? DateTime.MaxValue).Take(2))
-        {
-            malzemeler.TryGetValue(p.MalzemeId, out var m);
-            bool grupKritikMi = m is not null &&
-                                grupToplamlari.GetValueOrDefault((p.DepoId, p.MalzemeId), p.Miktar) < m.KritikEsik;
-            string durum = p.SonKullanmaTarihi.HasValue && (p.SonKullanmaTarihi.Value.Date - DateTime.Today).Days <= sktEsik
-                ? $"SKT < {Math.Max(0, (p.SonKullanmaTarihi.Value.Date - DateTime.Today).Days)} Gün"
-                : (grupKritikMi ? "KRİTİK" : "Stokta Uygun");
-
-            ozetKayitlar.Add(new DashboardHareketDto(
-                $"PRT-{p.Id}",
-                m?.MalzemeAdi ?? $"Malzeme #{p.MalzemeId}",
-                $"Raf {p.RafKodu}",
-                $"{p.Miktar} Koli",
-                m?.Kategori.ToString() ?? "-",
-                durum));
-        }
-
-        var uyarilar = anlikUyarilar
-            .Select(u => new CanliUyariDto(
-                u.PartiId,
-                u.Seviye,
-                u.Mesaj,
-                $"Parti #PRT-{u.PartiId}",
-                "Canlı"))
-            .ToList();
-
-        return new DashboardVeriDto(
-            kpis,
-            ozetKayitlar,
-            uyarilar,
-            depolar.Select(d => new DepoOzetDto(d.Id, d.DepoAdi, d.Sehir, d.ToplamKapasiteM3, d.MevcutDolulukM3)).ToList(),
-            malzemeler.Values.Select(m => new MalzemeOzetDto(m.Id, m.Barkod, m.MalzemeAdi, m.Kategori, m.BirimHacim, m.KritikEsik)).ToList());
-    }
-
-    public List<StokPartisiDetayDto> StoklariGetir()
-    {
-        var depolar = _db.Depolar.ToDictionary(d => d.Id);
-        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
-        var partiler = _db.StokPartileri.OrderByDescending(p => p.Id).ToList();
-        var grupToplamlari = GrupToplamlariOlustur(partiler);
-
-        return partiler.Select(p => PartiDetayOlustur(p, depolar, malzemeler, grupToplamlari)).ToList();
-    }
-
     public StokPartisiDetayDto YeniStokPartisiEkle(StokGirisIstekDto istek)
     {
         var malzeme = _db.Malzemeler.FirstOrDefault(m =>
@@ -342,36 +234,7 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         {
             [(parti.DepoId, parti.MalzemeId)] = DepoMalzemeToplamiGetir(parti.DepoId, parti.MalzemeId)
         };
-        return PartiDetayOlustur(parti, depolar, malzemeler, grupToplamlari);
-    }
-
-    public StratejiOnizlemeDto StratejiOnizle(MalzemeKategorisi kategori, int miktar, AciliyetSeviyesi aciliyet)
-    {
-        var malzemeler = _db.Malzemeler.Where(m => m.Kategori == kategori).ToDictionary(m => m.Id);
-        var depolar = _db.Depolar.ToDictionary(d => d.Id);
-        var ilgiliPartiler = _db.StokPartileri
-            .Where(p => malzemeler.Keys.Contains(p.MalzemeId) && p.Miktar > 0)
-            .ToList();
-        var grupToplamlari = GrupToplamlariOlustur(ilgiliPartiler);
-
-        var strateji = StokCikisStrategySecici.StratejiGetir(kategori);
-        var secilenler = strateji.CikisPartileriniSec(ilgiliPartiler, miktar, aciliyet);
-
-        return new StratejiOnizlemeDto(
-            kategori.ToString(),
-            strateji.GetType().Name,
-            miktar,
-            secilenler.Select(p => PartiDetayOlustur(p, depolar, malzemeler, grupToplamlari)).ToList());
-    }
-
-    public List<TalepDetayDto> TalepleriGetir()
-    {
-        var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
-        return _db.YardimTalepleri
-            .OrderByDescending(t => t.Id)
-            .ToList()
-            .Select(t => TalepDetayOlustur(t, malzemeler))
-            .ToList();
+        return OperasyonDtoHaritalayici.PartiDetayOlustur(parti, depolar, malzemeler, grupToplamlari);
     }
 
     public TalepDetayDto TalepOlustur(TalepOlusturIstekDto istek)
@@ -397,7 +260,7 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         _db.SaveChanges();
 
         var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
-        return TalepDetayOlustur(talep, malzemeler);
+        return OperasyonDtoHaritalayici.TalepDetayOlustur(talep, malzemeler, _onayZinciri);
     }
 
     public TalepDetayDto TalepDurumGuncelle(
@@ -453,30 +316,7 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         _db.SaveChanges();
 
         var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
-        return TalepDetayOlustur(talep, malzemeler);
-    }
-
-    public List<SevkiyatDetayDto> SevkiyatlariGetir()
-    {
-        var talepler = _db.YardimTalepleri.ToDictionary(t => t.Id);
-        return _db.Sevkiyatlar
-            .OrderByDescending(s => s.Id)
-            .ToList()
-            .Select(s =>
-            {
-                talepler.TryGetValue(s.TalepId, out var t);
-                return new SevkiyatDetayDto(
-                    s.Id,
-                    $"SVK-{s.Id}",
-                    s.TalepId,
-                    $"TLP-{s.TalepId}",
-                    t?.TalepEdenBolge ?? "-",
-                    s.AracPlaka,
-                    s.AracTipi,
-                    s.Durum.ToString(),
-                    s.OlusturmaTarihi);
-            })
-            .ToList();
+        return OperasyonDtoHaritalayici.TalepDetayOlustur(talep, malzemeler, _onayZinciri);
     }
 
     public SevkiyatDetayDto SevkiyatDurumGuncelle(int sevkiyatId, SevkiyatDurumu hedefDurum)
@@ -488,16 +328,7 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         _db.SaveChanges();
 
         var talep = _db.YardimTalepleri.FirstOrDefault(t => t.Id == sevkiyat.TalepId);
-        return new SevkiyatDetayDto(
-            sevkiyat.Id,
-            $"SVK-{sevkiyat.Id}",
-            sevkiyat.TalepId,
-            $"TLP-{sevkiyat.TalepId}",
-            talep?.TalepEdenBolge ?? "-",
-            sevkiyat.AracPlaka,
-            sevkiyat.AracTipi,
-            sevkiyat.Durum.ToString(),
-            sevkiyat.OlusturmaTarihi);
+        return OperasyonDtoHaritalayici.SevkiyatDetayOlustur(sevkiyat, talep);
     }
 
     public VeriAktarimSonucDto HariciVeriIceAktar(VeriAktarimIstekDto istek)
@@ -573,107 +404,4 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         _db.StokPartileri
             .Where(p => p.DepoId == depoId && p.MalzemeId == malzemeId)
             .Sum(p => p.Miktar);
-
-    private static Dictionary<(int DepoId, int MalzemeId), int> GrupToplamlariOlustur(
-        IEnumerable<StokPartisi> partiler) =>
-        partiler
-            .GroupBy(p => (p.DepoId, p.MalzemeId))
-            .ToDictionary(g => g.Key, g => g.Sum(p => p.Miktar));
-
-    private IReadOnlyList<KritikUyariKaydi> TumStoklariTarayarakUyarilariGuncelle()
-    {
-        lock (_uyariTaramaKilidi)
-        {
-            _uyariGozlemcisi.UyarilariTemizle();
-            var depolar = _db.Depolar.ToDictionary(d => d.Id);
-            var malzemeler = _db.Malzemeler.ToDictionary(m => m.Id);
-            var partiler = _db.StokPartileri.ToList();
-
-            foreach (var parti in partiler)
-            {
-                if (malzemeler.TryGetValue(parti.MalzemeId, out var malzeme))
-                    _stokIzleyici.SktKontrolEt(parti, malzeme);
-            }
-
-            foreach (var grup in partiler.GroupBy(p => (p.DepoId, p.MalzemeId)))
-            {
-                if (!malzemeler.TryGetValue(grup.Key.MalzemeId, out var malzeme))
-                    continue;
-
-                var temsilParti = grup.OrderBy(p => p.Id).First();
-                int toplam = grup.Sum(p => p.Miktar);
-                string depoAdi = depolar.TryGetValue(grup.Key.DepoId, out var depo)
-                    ? depo.DepoAdi
-                    : $"Depo #{grup.Key.DepoId}";
-                _stokIzleyici.KritikStokKontrolEt(temsilParti, malzeme, toplam, depoAdi);
-            }
-
-            return _uyariGozlemcisi.Uyarilar;
-        }
-    }
-
-    private static StokPartisiDetayDto PartiDetayOlustur(
-        StokPartisi p,
-        IReadOnlyDictionary<int, Depo> depolar,
-        IReadOnlyDictionary<int, Malzeme> malzemeler,
-        IReadOnlyDictionary<(int DepoId, int MalzemeId), int> grupToplamlari)
-    {
-        depolar.TryGetValue(p.DepoId, out var depo);
-        malzemeler.TryGetValue(p.MalzemeId, out var malzeme);
-        int sktEsik = DepoKonfigurasyon.Instance.SktUyariGunEsigi;
-
-        bool kritikMi = malzeme is not null &&
-                        grupToplamlari.GetValueOrDefault((p.DepoId, p.MalzemeId), p.Miktar) < malzeme.KritikEsik;
-        bool sktYakinMi = p.SonKullanmaTarihi.HasValue &&
-                          (p.SonKullanmaTarihi.Value.Date - DateTime.Today).Days <= sktEsik;
-
-        return new StokPartisiDetayDto(
-            p.Id,
-            $"PRT-{p.Id}",
-            p.DepoId,
-            depo?.DepoAdi ?? $"Depo #{p.DepoId}",
-            p.MalzemeId,
-            malzeme?.Barkod ?? "-",
-            malzeme?.MalzemeAdi ?? $"Malzeme #{p.MalzemeId}",
-            malzeme?.Kategori.ToString() ?? "-",
-            p.Miktar,
-            malzeme?.BirimHacim ?? 0.1,
-            malzeme?.KritikEsik ?? 50,
-            p.RafKodu,
-            p.GirisTarihi,
-            p.SonKullanmaTarihi,
-            kritikMi,
-            sktYakinMi);
-    }
-
-    private TalepDetayDto TalepDetayOlustur(
-        YardimTalebi t,
-        IReadOnlyDictionary<int, Malzeme> malzemeler)
-    {
-        malzemeler.TryGetValue(t.MalzemeId, out var malzeme);
-        t.MalzemeKategorisi = malzeme?.Kategori;
-
-        var iz = new List<ZincirAdimi>();
-        _onayZinciri.YetkiliMakamiBelirle(t, iz);
-        var zincirIzi = iz
-            .Select(a => new ZincirAdimDto(a.Rol.ToString(), a.Karar, a.Gerekce))
-            .ToList();
-
-        return new TalepDetayDto(
-            t.Id,
-            $"TLP-{t.Id}",
-            t.TalepEdenBolge,
-            t.MalzemeId,
-            malzeme?.MalzemeAdi ?? $"Malzeme #{t.MalzemeId}",
-            malzeme?.Kategori.ToString() ?? "-",
-            t.IstenenMiktar,
-            t.AciliyetSeviyesi.ToString(),
-            t.OnayDurumu.ToString(),
-            t.OnaylayanRol?.ToString() ?? "-",
-            t.TalepTarihi,
-            t.GerekenOnayRolu?.ToString() ?? "-",
-            t.OnaylayanKullaniciAdi ?? "-",
-            t.KararTarihi,
-            zincirIzi);
-    }
 }

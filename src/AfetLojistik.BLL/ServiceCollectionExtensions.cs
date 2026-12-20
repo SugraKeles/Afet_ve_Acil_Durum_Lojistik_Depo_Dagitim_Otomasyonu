@@ -26,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<KritikUyariGozlemcisi>();
         services.AddScoped<ISevkiyatPaketiBuilder, SevkiyatPaketiBuilder>();
         services.AddScoped<ISevkiyatOperasyonFacade, SevkiyatOperasyonFacade>();
+        services.AddScoped<IOperasyonSorguServisi, OperasyonSorguServisi>();
         services.AddScoped<IKimlikDogrulamaServisi, KimlikDogrulamaServisi>();
 
         return services;

@@ -12,16 +12,18 @@ namespace AfetLojistik.API.Controllers;
 public class StokController : ControllerBase
 {
     private readonly ISevkiyatOperasyonFacade _facade;
+    private readonly IOperasyonSorguServisi _sorgu;
 
-    public StokController(ISevkiyatOperasyonFacade facade)
+    public StokController(ISevkiyatOperasyonFacade facade, IOperasyonSorguServisi sorgu)
     {
         _facade = facade;
+        _sorgu = sorgu;
     }
 
     [HttpGet]
     public IActionResult Get()
     {
-        return Ok(_facade.StoklariGetir());
+        return Ok(_sorgu.StoklariGetir());
     }
 
     [Authorize(Roles = "Operator,DepoMuduru,AfetKoordinatoru")]
@@ -45,6 +47,6 @@ public class StokController : ControllerBase
         [FromQuery] int miktar = 100,
         [FromQuery] AciliyetSeviyesi aciliyet = AciliyetSeviyesi.Yuksek)
     {
-        return Ok(_facade.StratejiOnizle(kategori, Math.Max(1, miktar), aciliyet));
+        return Ok(_sorgu.StratejiOnizle(kategori, Math.Max(1, miktar), aciliyet));
     }
 }

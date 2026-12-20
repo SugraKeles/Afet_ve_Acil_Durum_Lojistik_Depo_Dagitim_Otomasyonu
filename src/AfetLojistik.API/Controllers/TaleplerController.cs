@@ -14,16 +14,18 @@ namespace AfetLojistik.API.Controllers;
 public class TaleplerController : ControllerBase
 {
     private readonly ISevkiyatOperasyonFacade _facade;
+    private readonly IOperasyonSorguServisi _sorgu;
 
-    public TaleplerController(ISevkiyatOperasyonFacade facade)
+    public TaleplerController(ISevkiyatOperasyonFacade facade, IOperasyonSorguServisi sorgu)
     {
         _facade = facade;
+        _sorgu = sorgu;
     }
 
     [HttpGet]
     public IActionResult Get()
     {
-        return Ok(_facade.TalepleriGetir());
+        return Ok(_sorgu.TalepleriGetir());
     }
 
     [Authorize(Roles = "SahaSorumlusu,DepoMuduru,AfetKoordinatoru")]

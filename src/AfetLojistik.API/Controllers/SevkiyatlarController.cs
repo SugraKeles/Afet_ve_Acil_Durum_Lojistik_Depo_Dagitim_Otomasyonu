@@ -12,16 +12,18 @@ namespace AfetLojistik.API.Controllers;
 public class SevkiyatlarController : ControllerBase
 {
     private readonly ISevkiyatOperasyonFacade _facade;
+    private readonly IOperasyonSorguServisi _sorgu;
 
-    public SevkiyatlarController(ISevkiyatOperasyonFacade facade)
+    public SevkiyatlarController(ISevkiyatOperasyonFacade facade, IOperasyonSorguServisi sorgu)
     {
         _facade = facade;
+        _sorgu = sorgu;
     }
 
     [HttpGet]
     public IActionResult Get()
     {
-        return Ok(_facade.SevkiyatlariGetir());
+        return Ok(_sorgu.SevkiyatlariGetir());
     }
 
     [Authorize(Roles = "Operator,DepoMuduru,AfetKoordinatoru")]
