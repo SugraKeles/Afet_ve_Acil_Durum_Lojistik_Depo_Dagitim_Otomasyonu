@@ -76,6 +76,8 @@ public sealed record StratejiOnizlemeDto(
     int TalepEdilenMiktar,
     List<StokPartisiDetayDto> SecilenPartiler);
 
+public sealed record ZincirAdimDto(string Rol, string Karar, string Gerekce);
+
 public sealed record TalepDetayDto(
     int Id,
     string TalepKodu,
@@ -87,7 +89,11 @@ public sealed record TalepDetayDto(
     string AciliyetSeviyesi,
     string OnayDurumu,
     string OnaylayanRol,
-    DateTime TalepTarihi);
+    DateTime TalepTarihi,
+    string GerekenOnayRolu,
+    string OnaylayanKullanici,
+    DateTime? KararTarihi,
+    List<ZincirAdimDto> ZincirIzi);
 
 public sealed record TalepOlusturIstekDto(
     string TalepEdenBolge,

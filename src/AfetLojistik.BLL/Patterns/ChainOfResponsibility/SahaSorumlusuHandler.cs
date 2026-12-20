@@ -4,24 +4,27 @@ using AfetLojistik.Entities.Models;
 namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 
 /// <summary>
-/// Chain of Responsibility Deseni (1. Halka): 0–50 koli arası standart talepleri onaylar;
-/// miktar eşiği aşılırsa veya kritik tıbbi talep ise Depo Müdürü halkasına devreder (SOLID: SRP).
+/// Chain of Responsibility Deseni (1. Halka): 0–50 koli arası kritik tıbbi olmayan taleplerde yetkilidir;
+/// eşik aşılırsa veya kritik tıbbi talep ise Depo Müdürü halkasına devreder (SOLID: SRP).
 /// </summary>
 public class SahaSorumlusuHandler : TalepOnayHandlerBase
 {
-    public override OnayDurumu Onayla(YardimTalebi talep)
+    protected override KullaniciRolu Rol => KullaniciRolu.SahaSorumlusu;
+
+    protected override bool YetkiliMi(YardimTalebi talep, out string gerekce)
     {
         bool kritikTibbiMi = talep.MalzemeKategorisi == MalzemeKategorisi.Tibbi
                              && talep.AciliyetSeviyesi == AciliyetSeviyesi.Kritik;
 
-        // 50 koliye kadar ve kritik tıbbi olmayan talepler saha sorumlusunca sonuçlandırılır.
         if (!kritikTibbiMi && talep.IstenenMiktar <= 50)
         {
-            talep.OnaylayanRol = KullaniciRolu.SahaSorumlusu;
-            talep.OnayDurumu = OnayDurumu.Onaylandi;
-            return OnayDurumu.Onaylandi;
+            gerekce = $"{talep.IstenenMiktar} koli ≤ 50 koli: yetki dahilinde";
+            return true;
         }
 
-        return SonrakiHalkayaDevret(talep);
+        gerekce = kritikTibbiMi
+            ? "Kritik tıbbi talep Saha Sorumlusu yetkisinde değil"
+            : $"{talep.IstenenMiktar} koli > 50 koli sınırı";
+        return false;
     }
 }

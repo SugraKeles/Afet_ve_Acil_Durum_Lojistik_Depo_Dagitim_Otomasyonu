@@ -14,7 +14,10 @@ public class YardimTalebi
     public int IstenenMiktar { get; set; }
     public AciliyetSeviyesi AciliyetSeviyesi { get; set; }
     public OnayDurumu OnayDurumu { get; set; }
+    public KullaniciRolu? GerekenOnayRolu { get; set; }
     public KullaniciRolu? OnaylayanRol { get; set; }
+    public string? OnaylayanKullaniciAdi { get; set; }
+    public DateTime? KararTarihi { get; set; }
     public DateTime TalepTarihi { get; set; }
 
     [NotMapped]

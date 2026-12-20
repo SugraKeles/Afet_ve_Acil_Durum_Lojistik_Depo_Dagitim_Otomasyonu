@@ -1,4 +1,5 @@
 using AfetLojistik.BLL.DTOs;
+using AfetLojistik.BLL.Exceptions;
 using AfetLojistik.BLL.Interfaces;
 using AfetLojistik.BLL.Patterns.Adapter;
 using AfetLojistik.BLL.Patterns.Builder;
@@ -7,6 +8,7 @@ using AfetLojistik.BLL.Patterns.Observer;
 using AfetLojistik.BLL.Patterns.Singleton;
 using AfetLojistik.BLL.Patterns.State;
 using AfetLojistik.BLL.Patterns.Strategy;
+using AfetLojistik.BLL.Services;
 using AfetLojistik.DAL.Context;
 using AfetLojistik.Entities.Enums;
 using AfetLojistik.Entities.Models;
@@ -155,7 +157,16 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         if (malzeme is not null)
             talep.MalzemeKategorisi = malzeme.Kategori;
 
-        return _onayZinciri.Onayla(talep);
+        var gerekenRol = _onayZinciri.YetkiliMakamiBelirle(talep);
+        talep.GerekenOnayRolu = gerekenRol;
+        talep.OnayDurumu = gerekenRol == KullaniciRolu.SahaSorumlusu
+            ? OnayDurumu.Bekliyor
+            : OnayDurumu.UstMakamaAktarildi;
+        talep.OnaylayanRol = null;
+        talep.OnaylayanKullaniciAdi = null;
+        talep.KararTarihi = null;
+
+        return talep.OnayDurumu;
     }
 
     public void SevkiyatDurumIlerlet(Sevkiyat sevkiyat, SevkiyatDurumu hedefDurum)
@@ -373,7 +384,11 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         return TalepDetayOlustur(talep, malzemeler);
     }
 
-    public TalepDetayDto TalepDurumGuncelle(int talepId, OnayDurumu yeniDurum)
+    public TalepDetayDto TalepDurumGuncelle(
+        int talepId,
+        OnayDurumu yeniDurum,
+        KullaniciRolu kararVerenRol,
+        string kararVerenKullanici)
     {
         var talep = _db.YardimTalepleri.FirstOrDefault(t => t.Id == talepId)
             ?? throw new KeyNotFoundException($"Talep #{talepId} bulunamadı.");
@@ -389,10 +404,35 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
             throw new InvalidOperationException("Reddedilmiş talep yeniden değerlendirilemez.");
         }
 
-        if (yeniDurum == OnayDurumu.Onaylandi)
-            TalepDegerlendir(talep);
-        else
-            talep.OnayDurumu = yeniDurum;
+        if (yeniDurum != OnayDurumu.Onaylandi && yeniDurum != OnayDurumu.Reddedildi)
+        {
+            throw new InvalidOperationException("Yalnızca Onaylandı veya Reddedildi kararı verilebilir.");
+        }
+
+        if (talep.OnayDurumu == OnayDurumu.Onaylandi)
+        {
+            throw new InvalidOperationException("Talep zaten onaylanmış.");
+        }
+
+        if (!talep.GerekenOnayRolu.HasValue)
+        {
+            var malzeme = _db.Malzemeler.FirstOrDefault(m => m.Id == talep.MalzemeId);
+            if (malzeme is not null)
+                talep.MalzemeKategorisi = malzeme.Kategori;
+
+            talep.GerekenOnayRolu = _onayZinciri.YetkiliMakamiBelirle(talep);
+        }
+
+        if (!OnayYetkisi.KararVerebilir(kararVerenRol, talep.GerekenOnayRolu.Value))
+        {
+            throw new YetkiYetersizException(
+                $"Bu talep {OnayYetkisi.RolEtiketi(talep.GerekenOnayRolu.Value)} yetkisi gerektirir; {OnayYetkisi.RolEtiketi(kararVerenRol)} bu kararı veremez.");
+        }
+
+        talep.OnayDurumu = yeniDurum;
+        talep.OnaylayanRol = kararVerenRol;
+        talep.OnaylayanKullaniciAdi = kararVerenKullanici;
+        talep.KararTarihi = DateTime.Now;
 
         _db.SaveChanges();
 
@@ -464,7 +504,7 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
                 istek.KaynakFormat,
                 istek.VeriTuru,
                 talepler.Count,
-                $"{talepler.Count} adet saha talebi Adapter ile dönüştürülüp onay zincirine alındı.");
+                $"{talepler.Count} adet saha talebi Adapter ile dönüştürülüp onay zincirine alındı (yetkili makama yönlendirildi).");
         }
 
         var partiler = adapter.VeriIceAktar(istek.Icerik);
@@ -521,11 +561,19 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
             sktYakinMi);
     }
 
-    private static TalepDetayDto TalepDetayOlustur(
+    private TalepDetayDto TalepDetayOlustur(
         YardimTalebi t,
         IReadOnlyDictionary<int, Malzeme> malzemeler)
     {
         malzemeler.TryGetValue(t.MalzemeId, out var malzeme);
+        t.MalzemeKategorisi = malzeme?.Kategori;
+
+        var iz = new List<ZincirAdimi>();
+        _onayZinciri.YetkiliMakamiBelirle(t, iz);
+        var zincirIzi = iz
+            .Select(a => new ZincirAdimDto(a.Rol.ToString(), a.Karar, a.Gerekce))
+            .ToList();
+
         return new TalepDetayDto(
             t.Id,
             $"TLP-{t.Id}",
@@ -537,6 +585,10 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
             t.AciliyetSeviyesi.ToString(),
             t.OnayDurumu.ToString(),
             t.OnaylayanRol?.ToString() ?? "-",
-            t.TalepTarihi);
+            t.TalepTarihi,
+            t.GerekenOnayRolu?.ToString() ?? "-",
+            t.OnaylayanKullaniciAdi ?? "-",
+            t.KararTarihi,
+            zincirIzi);
     }
 }

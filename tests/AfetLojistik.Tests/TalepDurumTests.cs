@@ -72,7 +72,7 @@ public class TalepDurumTests : IDisposable
         _db.SaveChanges();
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            _facade.TalepDurumGuncelle(20, OnayDurumu.Reddedildi));
+            _facade.TalepDurumGuncelle(20, OnayDurumu.Reddedildi, KullaniciRolu.AfetKoordinatoru, "test.koordinator"));
 
         Assert.Contains("TLP-20", ex.Message);
         Assert.Equal(OnayDurumu.Onaylandi, _db.YardimTalepleri.Single(t => t.Id == 20).OnayDurumu);
@@ -98,7 +98,7 @@ public class TalepDurumTests : IDisposable
         _db.SaveChanges();
 
         var ex = Assert.Throws<InvalidOperationException>(() =>
-            _facade.TalepDurumGuncelle(21, OnayDurumu.Onaylandi));
+            _facade.TalepDurumGuncelle(21, OnayDurumu.Onaylandi, KullaniciRolu.AfetKoordinatoru, "test.koordinator"));
 
         Assert.Contains("Reddedilmiş", ex.Message);
         Assert.Equal(OnayDurumu.Reddedildi, _db.YardimTalepleri.Single(t => t.Id == 21).OnayDurumu);
@@ -123,7 +123,7 @@ public class TalepDurumTests : IDisposable
         _db.YardimTalepleri.Add(talep);
         _db.SaveChanges();
 
-        var sonuc = _facade.TalepDurumGuncelle(22, OnayDurumu.Reddedildi);
+        var sonuc = _facade.TalepDurumGuncelle(22, OnayDurumu.Reddedildi, KullaniciRolu.AfetKoordinatoru, "test.koordinator");
 
         Assert.Equal("Reddedildi", sonuc.OnayDurumu);
         Assert.Equal(OnayDurumu.Reddedildi, _db.YardimTalepleri.Single(t => t.Id == 22).OnayDurumu);

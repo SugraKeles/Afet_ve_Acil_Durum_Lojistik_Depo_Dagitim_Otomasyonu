@@ -30,7 +30,11 @@ public interface ISevkiyatOperasyonFacade
     StratejiOnizlemeDto StratejiOnizle(MalzemeKategorisi kategori, int miktar, AciliyetSeviyesi aciliyet);
     List<TalepDetayDto> TalepleriGetir();
     TalepDetayDto TalepOlustur(TalepOlusturIstekDto istek);
-    TalepDetayDto TalepDurumGuncelle(int talepId, OnayDurumu yeniDurum);
+    TalepDetayDto TalepDurumGuncelle(
+        int talepId,
+        OnayDurumu yeniDurum,
+        KullaniciRolu kararVerenRol,
+        string kararVerenKullanici);
     List<SevkiyatDetayDto> SevkiyatlariGetir();
     SevkiyatDetayDto SevkiyatDurumGuncelle(int sevkiyatId, SevkiyatDurumu hedefDurum);
     VeriAktarimSonucDto HariciVeriIceAktar(VeriAktarimIstekDto istek);

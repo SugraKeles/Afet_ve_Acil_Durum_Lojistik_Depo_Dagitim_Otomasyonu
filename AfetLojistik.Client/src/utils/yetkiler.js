@@ -13,3 +13,15 @@ export function sekmeGorunurMu(rolId, sekme) {
   if (!izinliRoller || !rolId) return false;
   return izinliRoller.includes(rolId);
 }
+
+export const ROL_SIRASI = {
+  SahaSorumlusu: 1,
+  DepoMuduru: 2,
+  AfetKoordinatoru: 3
+};
+
+export function kararVerebilirMi(rolId, gerekenRol) {
+  const kullaniciSira = ROL_SIRASI[rolId] ?? 0;
+  const gerekenSira = ROL_SIRASI[gerekenRol] ?? 0;
+  return kullaniciSira > 0 && kullaniciSira >= gerekenSira;
+}
