@@ -16,9 +16,9 @@ export default function TalepOnayView({ onBilgiGoster, kullanici }) {
   const [acikTalepId, setAcikTalepId] = useState(null);
   const [form, setForm] = useState({
     talepEdenBolge: 'Hatay / Defne Sahra Merkezi',
-    malzemeId: 6,
-    istenenMiktar: 120,
-    aciliyetSeviyesi: 'Kritik'
+    malzemeId: 5,
+    istenenMiktar: 35,
+    aciliyetSeviyesi: 'Normal'
   });
 
   const verileriYukle = async () => {
@@ -83,9 +83,13 @@ export default function TalepOnayView({ onBilgiGoster, kullanici }) {
     try {
       const guncel = await api.updateTalepDurum(talep.id, yeniDurum);
       await verileriYukle();
+      const ekMesaj =
+        yeniDurum === 'Onaylandi'
+          ? ' Sevkiyat Planlama ekranında sevkiyata hazır.'
+          : '';
       onBilgiGoster(
         'Karar Kaydedildi',
-        `${guncel.talepKodu}: ${durumEtiketi(guncel.onayDurumu)} (${guncel.onaylayanKullanici}).`,
+        `${guncel.talepKodu}: ${durumEtiketi(guncel.onayDurumu)} (${guncel.onaylayanKullanici}).${ekMesaj}`,
         yeniDurum === 'Reddedildi' ? 'bilgi' : 'basari'
       );
     } catch (err) {

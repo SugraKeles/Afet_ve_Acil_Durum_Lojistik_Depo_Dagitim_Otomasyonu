@@ -1,8 +1,8 @@
-import React, { useEffect, useState } from 'react';
-import { Truck, PlayCircle, CheckCheck, Snowflake } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Truck, PlayCircle, CheckCheck, Snowflake, RefreshCw } from 'lucide-react';
 import { api } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
-import { durumEtiketi } from '../utils/etiketler';
+import { durumEtiketi, rolEtiketi } from '../utils/etiketler';
 
 export default function SevkiyatView({ onBilgiGoster, kullanici }) {
   const rolId = kullanici?.rolId;
@@ -10,6 +10,7 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
   const yolaCikarabilir = ['Operator', 'DepoMuduru', 'AfetKoordinatoru'].includes(rolId);
   const teslimEdebilir = ['SahaSorumlusu', 'AfetKoordinatoru'].includes(rolId);
 
+  const formRef = useRef(null);
   const [sevkiyatlar, setSevkiyatlar] = useState([]);
   const [talepler, setTalepler] = useState([]);
   const [depolar, setDepolar] = useState([]);
@@ -59,6 +60,9 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
 
   useEffect(() => {
     verileriYukle();
+    const handleFocus = () => verileriYukle();
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
   }, []);
 
   const uygunTalepler = talepler.filter(
@@ -109,9 +113,94 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
 
   return (
     <div className="space-y-6">
+      {/* Sevkiyata Hazır Onaylı Talepler Kuyruğu */}
+      <div className="bg-[#1E293B] border border-slate-700/70 rounded-xl p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div className="flex items-center gap-2.5">
+            <h2 className="text-base font-bold text-slate-100">Sevkiyata Hazır Onaylı Talepler</h2>
+            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border bg-blue-500/15 text-blue-400 border-blue-500/30">
+              {uygunTalepler.length}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => verileriYukle()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-[#0F172A] hover:bg-slate-800 text-slate-200 border border-slate-700 transition-colors"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Yenile</span>
+          </button>
+        </div>
+
+        {uygunTalepler.length === 0 ? (
+          <p className="text-sm text-slate-400 py-4 text-center">
+            Şu an sevkiyata hazır onaylı talep yok. Onaylanan talepler burada listelenir.
+          </p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-700 text-[11px] uppercase tracking-wider text-slate-400">
+                  <th className="py-3 px-3">Talep No</th>
+                  <th className="py-3 px-3">Bölge</th>
+                  <th className="py-3 px-3">Malzeme</th>
+                  <th className="py-3 px-3">Miktar</th>
+                  <th className="py-3 px-3">Aciliyet</th>
+                  <th className="py-3 px-3">Onaylayan</th>
+                  <th className="py-3 px-3 text-right">İşlem</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-800 text-sm">
+                {uygunTalepler.map((t) => {
+                  const seciliMi = Number(form.talepId) === t.id;
+                  return (
+                    <tr
+                      key={t.id}
+                      className={`transition-colors ${
+                        seciliMi ? 'bg-blue-500/10' : 'hover:bg-slate-800/50'
+                      }`}
+                    >
+                      <td className="py-3 px-3 font-mono text-xs text-blue-400">{t.talepKodu}</td>
+                      <td className="py-3 px-3 font-medium text-slate-100">{t.talepEdenBolge}</td>
+                      <td className="py-3 px-3 text-slate-300">{t.malzemeAdi}</td>
+                      <td className="py-3 px-3 font-semibold text-slate-100">{t.istenenMiktar} Koli</td>
+                      <td className="py-3 px-3">
+                        <StatusBadge label={t.aciliyetSeviyesi} />
+                      </td>
+                      <td className="py-3 px-3 text-xs text-slate-300">
+                        <p className="font-medium text-slate-200">{t.onaylayanKullanici}</p>
+                        <p className="text-[11px] text-slate-400">{rolEtiketi(t.onaylayanRol)}</p>
+                      </td>
+                      <td className="py-3 px-3 text-right whitespace-nowrap">
+                        {sevkiyatOlusturabilir ? (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setForm((prev) => ({ ...prev, talepId: t.id }));
+                              formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                            }}
+                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-blue-600/20 text-blue-300 border border-blue-500/35 hover:bg-blue-600/30 transition-colors"
+                          >
+                            <Truck className="w-3.5 h-3.5" />
+                            <span>Sevkiyat Planla</span>
+                          </button>
+                        ) : (
+                          <span className="text-xs text-slate-400">—</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
       {/* Sevkiyat Planlama Formu */}
       {sevkiyatOlusturabilir && (
       <form
+        ref={formRef}
         onSubmit={handleOlustur}
         className="bg-[#1E293B] border border-slate-700/70 rounded-xl p-5"
       >
