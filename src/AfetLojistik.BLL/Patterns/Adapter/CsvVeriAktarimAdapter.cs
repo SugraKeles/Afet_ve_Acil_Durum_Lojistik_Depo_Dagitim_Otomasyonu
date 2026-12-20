@@ -5,83 +5,89 @@ using AfetLojistik.Entities.Models;
 namespace AfetLojistik.BLL.Patterns.Adapter;
 
 /// <summary>
-/// Adapter Deseni (Kızılay / Belediye CSV Adaptörü): Farklı kurumların virgül veya noktalı virgül
-/// ayraçlı CSV verilerini standart StokPartisi ve YardimTalebi listelerine uyarlar (SOLID: SRP &amp; OCP).
+/// Adapter Deseni (Belediye / Konumsal CSV Adaptörü): Virgül veya noktalı virgül ayraçlı,
+/// konumsal kolon düzenindeki CSV verilerini StokPartisi ve YardimTalebi modellerine uyarlar.
 /// </summary>
-public class CsvVeriAktarimAdapter : IVeriAktarimAdapter
+public class CsvVeriAktarimAdapter : VeriAktarimAdapterTabani
 {
-    public List<StokPartisi> VeriIceAktar(string dosyaYolu)
+    private static readonly string[] StokKolonlari =
+        ["depoId", "malzemeId", "miktar", "rafKodu", "sonKullanmaTarihi"];
+
+    private static readonly string[] TalepKolonlari =
+        ["bolge", "malzemeId", "istenenMiktar", "aciliyetSeviyesi"];
+
+    protected override IEnumerable<HamKayit> StokKayitlariniAyristir(string icerik) =>
+        KonumsalSatirlariAyristir(icerik, StokKolonlari);
+
+    protected override IEnumerable<HamKayit> TalepKayitlariniAyristir(string icerik) =>
+        KonumsalSatirlariAyristir(icerik, TalepKolonlari);
+
+    protected override StokPartisi StokPartisiEsle(HamKayit kayit, IVeriReferansCozumleyici? cozumleyici)
     {
-        var satirlar = SatirlariGetir(dosyaYolu);
-        var partiler = new List<StokPartisi>();
+        int depoId = PozitifIdOku(AlanAl(kayit, "depoId"), "DepoId");
+        int malzemeId = PozitifIdOku(AlanAl(kayit, "malzemeId"), "MalzemeId");
+        int miktar = PozitifMiktarOku(AlanAl(kayit, "miktar"), "Miktar");
+        DateTime? skt = TarihOpsiyonelOku(AlanAl(kayit, "sonKullanmaTarihi"));
+        string? rafKodu = AlanAl(kayit, "rafKodu");
 
-        // CSV formatı: DepoId,MalzemeId,Miktar,RafKodu,SonKullanmaTarihi
-        foreach (var kolonlar in satirlar)
+        DepoDogrula(depoId, cozumleyici);
+        MalzemeDogrula(malzemeId, cozumleyici);
+
+        return new StokPartisi
         {
-            if (kolonlar.Length < 3 || !int.TryParse(kolonlar[2], out int miktar))
-                continue;
-
-            int.TryParse(kolonlar[0], out int depoId);
-            int.TryParse(kolonlar[1], out int malzemeId);
-
-            DateTime? skt = kolonlar.Length > 4 && DateTime.TryParse(kolonlar[4], out var tarih)
-                ? tarih
-                : null;
-
-            partiler.Add(new StokPartisi
-            {
-                DepoId = depoId > 0 ? depoId : 1,
-                MalzemeId = malzemeId > 0 ? malzemeId : 1,
-                Miktar = Math.Max(1, miktar),
-                RafKodu = kolonlar.Length > 3 && !string.IsNullOrWhiteSpace(kolonlar[3]) ? kolonlar[3].Trim() : "CSV-01",
-                GirisTarihi = DateTime.Today,
-                SonKullanmaTarihi = skt
-            });
-        }
-
-        return partiler;
+            DepoId = depoId,
+            MalzemeId = malzemeId,
+            Miktar = miktar,
+            RafKodu = string.IsNullOrWhiteSpace(rafKodu) ? "CSV-01" : rafKodu.Trim(),
+            GirisTarihi = DateTime.Today,
+            SonKullanmaTarihi = skt
+        };
     }
 
-    public List<YardimTalebi> TalepVerisiIceAktar(string dosyaYolu)
+    protected override YardimTalebi TalepEsle(HamKayit kayit, IVeriReferansCozumleyici? cozumleyici)
     {
-        var satirlar = SatirlariGetir(dosyaYolu);
-        var talepler = new List<YardimTalebi>();
+        string? bolge = AlanAl(kayit, "bolge");
+        if (string.IsNullOrWhiteSpace(bolge))
+            throw new VeriSatiriGecersizException("Bölge boş olamaz.");
 
-        // CSV formatı: Bolge,MalzemeId,IstenenMiktar,AciliyetSeviyesi
-        foreach (var kolonlar in satirlar)
+        int malzemeId = PozitifIdOku(AlanAl(kayit, "malzemeId"), "MalzemeId");
+        int miktar = PozitifMiktarOku(AlanAl(kayit, "istenenMiktar"), "IstenenMiktar");
+        AciliyetSeviyesi aciliyet = AciliyetOku(AlanAl(kayit, "aciliyetSeviyesi"), AciliyetSeviyesi.Normal);
+
+        MalzemeDogrula(malzemeId, cozumleyici);
+
+        return new YardimTalebi
         {
-            if (kolonlar.Length < 3 || !int.TryParse(kolonlar[2], out int miktar))
-                continue;
-
-            int.TryParse(kolonlar[1], out int malzemeId);
-            var aciliyet = kolonlar.Length > 3 && Enum.TryParse<AciliyetSeviyesi>(kolonlar[3], true, out var parsed)
-                ? parsed
-                : AciliyetSeviyesi.Normal;
-
-            talepler.Add(new YardimTalebi
-            {
-                TalepEdenBolge = string.IsNullOrWhiteSpace(kolonlar[0]) ? "Harici Bölge" : kolonlar[0].Trim(),
-                MalzemeId = malzemeId > 0 ? malzemeId : 1,
-                IstenenMiktar = Math.Max(1, miktar),
-                AciliyetSeviyesi = aciliyet,
-                OnayDurumu = OnayDurumu.Bekliyor,
-                TalepTarihi = DateTime.Today
-            });
-        }
-
-        return talepler;
+            TalepEdenBolge = bolge.Trim(),
+            MalzemeId = malzemeId,
+            IstenenMiktar = miktar,
+            AciliyetSeviyesi = aciliyet,
+            OnayDurumu = OnayDurumu.Bekliyor,
+            TalepTarihi = DateTime.Today
+        };
     }
 
-    private static IEnumerable<string[]> SatirlariGetir(string dosyaYoluVeyaIcerik)
+    private static IEnumerable<HamKayit> KonumsalSatirlariAyristir(string icerik, string[] kolonAdlari)
     {
-        string icerik = File.Exists(dosyaYoluVeyaIcerik)
-            ? File.ReadAllText(dosyaYoluVeyaIcerik)
-            : dosyaYoluVeyaIcerik;
+        foreach (var (satirNo, hamSatir) in NumaraliSatirlariGetir(icerik))
+        {
+            char ayrac = hamSatir.Contains(';') ? ';' : ',';
+            string[] parcalar = hamSatir.Split(ayrac, StringSplitOptions.TrimEntries);
 
-        return icerik
-            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries)
-            .Select(s => s.Split([';', ','], StringSplitOptions.TrimEntries))
-            .Where(cols => cols.Length > 0 && !cols[0].StartsWith("Depo", StringComparison.OrdinalIgnoreCase)
-                                           && !cols[0].StartsWith("Bolge", StringComparison.OrdinalIgnoreCase));
+            if (parcalar.Length > 0 &&
+                (parcalar[0].StartsWith("Depo", StringComparison.OrdinalIgnoreCase) ||
+                 parcalar[0].StartsWith("Bolge", StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            var alanlar = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
+            for (int i = 0; i < kolonAdlari.Length; i++)
+            {
+                alanlar[kolonAdlari[i]] = i < parcalar.Length ? parcalar[i] : null;
+            }
+
+            yield return new HamKayit(satirNo, hamSatir.Trim(), alanlar);
+        }
     }
 }

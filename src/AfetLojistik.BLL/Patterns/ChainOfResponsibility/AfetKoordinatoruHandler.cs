@@ -4,16 +4,23 @@ using AfetLojistik.Entities.Models;
 namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 
 /// <summary>
-/// Chain of Responsibility Deseni (3. Halka): 251+ koli veya kritik tıbbi talepleri
-/// nihai yetkili makam olarak değerlendirip onaylar (SOLID: SRP).
+/// Chain of Responsibility Deseni (3. Halka): 251+ koli veya kritik tıbbi talepler için
+/// nihai yetkili makamdır (SOLID: SRP).
 /// </summary>
 public class AfetKoordinatoruHandler : TalepOnayHandlerBase
 {
-    public override OnayDurumu Onayla(YardimTalebi talep)
+    protected override KullaniciRolu Rol => KullaniciRolu.AfetKoordinatoru;
+
+    protected override bool YetkiliMi(YardimTalebi talep, out string gerekce)
     {
-        // En üst makam olarak yüksek hacimli veya kritik tıbbi talepleri onaylar.
-        talep.OnaylayanRol = KullaniciRolu.AfetKoordinatoru;
-        talep.OnayDurumu = OnayDurumu.Onaylandi;
-        return OnayDurumu.Onaylandi;
+        bool kritikTibbiMi = talep.MalzemeKategorisi == MalzemeKategorisi.Tibbi
+                             && talep.AciliyetSeviyesi == AciliyetSeviyesi.Kritik;
+
+        gerekce = kritikTibbiMi
+            ? "251+ koli veya kritik tıbbi: nihai makam"
+            : talep.IstenenMiktar > 250
+                ? $"{talep.IstenenMiktar} koli (251+): nihai makam"
+                : "Nihai makam";
+        return true;
     }
 }

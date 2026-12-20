@@ -1,3 +1,4 @@
+using AfetLojistik.BLL.Patterns.Adapter;
 using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Interfaces;
@@ -9,4 +10,12 @@ public interface IVeriAktarimAdapter
 {
     List<StokPartisi> VeriIceAktar(string dosyaYolu);
     List<YardimTalebi> TalepVerisiIceAktar(string dosyaYolu);
+
+    AktarimSonucu<StokPartisi> StokPartileriniDonustur(
+        string kaynak,
+        IVeriReferansCozumleyici? cozumleyici = null);
+
+    AktarimSonucu<YardimTalebi> TalepleriDonustur(
+        string kaynak,
+        IVeriReferansCozumleyici? cozumleyici = null);
 }

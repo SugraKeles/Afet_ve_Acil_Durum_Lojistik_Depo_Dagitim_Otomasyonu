@@ -1,4 +1,5 @@
 using AfetLojistik.DAL.Context;
+using AfetLojistik.DAL.Security;
 using AfetLojistik.Entities.Enums;
 using AfetLojistik.Entities.Models;
 
@@ -19,17 +20,17 @@ public static class DbInitializer
         var depolar = new List<Depo>
         {
             new() { Id = 1, DepoAdi = "Ankara Ana Lojistik Merkezi", Sehir = "Ankara", ToplamKapasiteM3 = 5000, MevcutDolulukM3 = 3420 },
-            new() { Id = 2, DepoAdi = "Adana Bölge Aktarma Deposu", Sehir = "Adana", ToplamKapasiteM3 = 3500, MevcutDolulukM3 = 2680 },
+            new() { Id = 2, DepoAdi = "Adana Bölge Aktarma Deposu", Sehir = "Adana", ToplamKapasiteM3 = 3500, MevcutDolulukM3 = 2689.6 },
             new() { Id = 3, DepoAdi = "İstanbul Avrupa Hub", Sehir = "İstanbul", ToplamKapasiteM3 = 6000, MevcutDolulukM3 = 3910 }
         };
         context.Depolar.AddRange(depolar);
 
         var kullanicilar = new List<Kullanici>
         {
-            new() { Id = 1, AdSoyad = "Ahmet Yılmaz", KullaniciAdi = "koordinator.ahmet", Sifre = "123456", Rol = KullaniciRolu.AfetKoordinatoru, DepoId = null },
-            new() { Id = 2, AdSoyad = "Elif Demir", KullaniciAdi = "mudur.elif", Sifre = "123456", Rol = KullaniciRolu.DepoMuduru, DepoId = 1 },
-            new() { Id = 3, AdSoyad = "Mehmet Kaya", KullaniciAdi = "saha.mehmet", Sifre = "123456", Rol = KullaniciRolu.SahaSorumlusu, DepoId = 2 },
-            new() { Id = 4, AdSoyad = "Zeynep Aksoy", KullaniciAdi = "operator.zeynep", Sifre = "123456", Rol = KullaniciRolu.Operator, DepoId = 1 }
+            new() { Id = 1, AdSoyad = "Ahmet Yılmaz", KullaniciAdi = "koordinator.ahmet", Sifre = SifreHasher.Hashle("123456"), Rol = KullaniciRolu.AfetKoordinatoru, DepoId = null },
+            new() { Id = 2, AdSoyad = "Elif Demir", KullaniciAdi = "mudur.elif", Sifre = SifreHasher.Hashle("123456"), Rol = KullaniciRolu.DepoMuduru, DepoId = 1 },
+            new() { Id = 3, AdSoyad = "Mehmet Kaya", KullaniciAdi = "saha.mehmet", Sifre = SifreHasher.Hashle("123456"), Rol = KullaniciRolu.SahaSorumlusu, DepoId = 2 },
+            new() { Id = 4, AdSoyad = "Zeynep Aksoy", KullaniciAdi = "operator.zeynep", Sifre = SifreHasher.Hashle("123456"), Rol = KullaniciRolu.Operator, DepoId = 1 }
         };
         context.Kullanicilar.AddRange(kullanicilar);
 
@@ -60,16 +61,21 @@ public static class DbInitializer
             // Acil tıbbi müdahale seti (sevkiyat testleri için yeterli stok)
             new() { Id = 1112, DepoId = 1, MalzemeId = 6, Miktar = 500, GirisTarihi = bugun.AddDays(-5), SonKullanmaTarihi = bugun.AddMonths(6), RafKodu = "S-03" },
             // Bebek maması ek parti (FEFO karşılaştırması için uzak SKT'li parti)
-            new() { Id = 1115, DepoId = 2, MalzemeId = 1, Miktar = 120, GirisTarihi = bugun.AddDays(-3), SonKullanmaTarihi = bugun.AddDays(45), RafKodu = "A-16" }
+            new() { Id = 1115, DepoId = 2, MalzemeId = 1, Miktar = 120, GirisTarihi = bugun.AddDays(-3), SonKullanmaTarihi = bugun.AddDays(45), RafKodu = "A-16" },
+            // Adana deposunda eşik altı İçme Suyu partisi (120 < 300; depo bazlı kritik stok senaryosu)
+            new() { Id = 1118, DepoId = 2, MalzemeId = 3, Miktar = 120, GirisTarihi = bugun.AddDays(-2), SonKullanmaTarihi = bugun.AddMonths(10), RafKodu = "B-05" }
         };
         context.StokPartileri.AddRange(partiler);
 
         var talepler = new List<YardimTalebi>
         {
-            new() { Id = 501, TalepEdenBolge = "Hatay / Defne Sahra Hastanesi", MalzemeId = 6, IstenenMiktar = 320, AciliyetSeviyesi = AciliyetSeviyesi.Kritik, OnayDurumu = OnayDurumu.Bekliyor, OnaylayanRol = KullaniciRolu.AfetKoordinatoru, TalepTarihi = bugun },
-            new() { Id = 502, TalepEdenBolge = "Adıyaman / Gölbaşı Çadırkent", MalzemeId = 4, IstenenMiktar = 140, AciliyetSeviyesi = AciliyetSeviyesi.Yuksek, OnayDurumu = OnayDurumu.UstMakamaAktarildi, OnaylayanRol = KullaniciRolu.DepoMuduru, TalepTarihi = bugun },
-            new() { Id = 503, TalepEdenBolge = "Kahramanmaraş / Pazarcık", MalzemeId = 5, IstenenMiktar = 40, AciliyetSeviyesi = AciliyetSeviyesi.Normal, OnayDurumu = OnayDurumu.Onaylandi, OnaylayanRol = KullaniciRolu.SahaSorumlusu, TalepTarihi = bugun.AddDays(-1) },
-            new() { Id = 504, TalepEdenBolge = "Malatya / Doğanşehir", MalzemeId = 1, IstenenMiktar = 85, AciliyetSeviyesi = AciliyetSeviyesi.Kritik, OnayDurumu = OnayDurumu.Onaylandi, OnaylayanRol = KullaniciRolu.DepoMuduru, TalepTarihi = bugun.AddDays(-1) }
+            new() { Id = 501, TalepEdenBolge = "Hatay / Defne Sahra Hastanesi", MalzemeId = 6, IstenenMiktar = 320, AciliyetSeviyesi = AciliyetSeviyesi.Kritik, OnayDurumu = OnayDurumu.Onaylandi, GerekenOnayRolu = KullaniciRolu.AfetKoordinatoru, OnaylayanRol = KullaniciRolu.AfetKoordinatoru, OnaylayanKullaniciAdi = "koordinator.ahmet", KararTarihi = bugun, TalepTarihi = bugun },
+            new() { Id = 502, TalepEdenBolge = "Adıyaman / Gölbaşı Çadırkent", MalzemeId = 4, IstenenMiktar = 140, AciliyetSeviyesi = AciliyetSeviyesi.Yuksek, OnayDurumu = OnayDurumu.Onaylandi, GerekenOnayRolu = KullaniciRolu.DepoMuduru, OnaylayanRol = KullaniciRolu.DepoMuduru, OnaylayanKullaniciAdi = "mudur.elif", KararTarihi = bugun, TalepTarihi = bugun },
+            new() { Id = 503, TalepEdenBolge = "Kahramanmaraş / Pazarcık", MalzemeId = 5, IstenenMiktar = 40, AciliyetSeviyesi = AciliyetSeviyesi.Normal, OnayDurumu = OnayDurumu.Onaylandi, GerekenOnayRolu = KullaniciRolu.SahaSorumlusu, OnaylayanRol = KullaniciRolu.SahaSorumlusu, OnaylayanKullaniciAdi = "saha.mehmet", KararTarihi = bugun.AddDays(-1), TalepTarihi = bugun.AddDays(-1) },
+            new() { Id = 504, TalepEdenBolge = "Malatya / Doğanşehir", MalzemeId = 1, IstenenMiktar = 85, AciliyetSeviyesi = AciliyetSeviyesi.Kritik, OnayDurumu = OnayDurumu.Onaylandi, GerekenOnayRolu = KullaniciRolu.DepoMuduru, OnaylayanRol = KullaniciRolu.DepoMuduru, OnaylayanKullaniciAdi = "mudur.elif", KararTarihi = bugun.AddDays(-1), TalepTarihi = bugun.AddDays(-1) },
+            new() { Id = 505, TalepEdenBolge = "Osmaniye / Merkez Konteyner Kent", MalzemeId = 5, IstenenMiktar = 35, AciliyetSeviyesi = AciliyetSeviyesi.Normal, OnayDurumu = OnayDurumu.Bekliyor, GerekenOnayRolu = KullaniciRolu.SahaSorumlusu, OnaylayanRol = null, OnaylayanKullaniciAdi = null, KararTarihi = null, TalepTarihi = bugun },
+            new() { Id = 506, TalepEdenBolge = "Gaziantep / İslahiye", MalzemeId = 4, IstenenMiktar = 180, AciliyetSeviyesi = AciliyetSeviyesi.Yuksek, OnayDurumu = OnayDurumu.UstMakamaAktarildi, GerekenOnayRolu = KullaniciRolu.DepoMuduru, OnaylayanRol = null, OnaylayanKullaniciAdi = null, KararTarihi = null, TalepTarihi = bugun },
+            new() { Id = 507, TalepEdenBolge = "Hatay / Antakya Devlet Hastanesi", MalzemeId = 2, IstenenMiktar = 40, AciliyetSeviyesi = AciliyetSeviyesi.Kritik, OnayDurumu = OnayDurumu.UstMakamaAktarildi, GerekenOnayRolu = KullaniciRolu.AfetKoordinatoru, OnaylayanRol = null, OnaylayanKullaniciAdi = null, KararTarihi = null, TalepTarihi = bugun }
         };
         context.YardimTalepleri.AddRange(talepler);
 

@@ -40,7 +40,7 @@ public class TasarimDesenleriTests
     }
 
     [Fact]
-    public void ChainOfResponsibility_TalepOnayZinciri_MiktaraGoreDogruMakamaAtamali()
+    public void ChainOfResponsibility_TalepOnayZinciri_MiktaraGoreYetkiliMakamiBelirlemeli()
     {
         var saha = new SahaSorumlusuHandler();
         var mudur = new DepoMuduruHandler();
@@ -69,14 +69,9 @@ public class TasarimDesenleriTests
             MalzemeKategorisi = MalzemeKategorisi.Tibbi
         };
 
-        Assert.Equal(OnayDurumu.Onaylandi, saha.Onayla(kucukTalep));
-        Assert.Equal(KullaniciRolu.SahaSorumlusu, kucukTalep.OnaylayanRol);
-
-        Assert.Equal(OnayDurumu.Onaylandi, saha.Onayla(ortaTalep));
-        Assert.Equal(KullaniciRolu.DepoMuduru, ortaTalep.OnaylayanRol);
-
-        Assert.Equal(OnayDurumu.Onaylandi, saha.Onayla(buyukTalep));
-        Assert.Equal(KullaniciRolu.AfetKoordinatoru, buyukTalep.OnaylayanRol);
+        Assert.Equal(KullaniciRolu.SahaSorumlusu, saha.YetkiliMakamiBelirle(kucukTalep));
+        Assert.Equal(KullaniciRolu.DepoMuduru, saha.YetkiliMakamiBelirle(ortaTalep));
+        Assert.Equal(KullaniciRolu.AfetKoordinatoru, saha.YetkiliMakamiBelirle(buyukTalep));
     }
 
     [Fact]

@@ -1,22 +1,24 @@
 using AfetLojistik.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AfetLojistik.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class DashboardController : ControllerBase
 {
-    private readonly ISevkiyatOperasyonFacade _facade;
+    private readonly IOperasyonSorguServisi _sorgu;
 
-    public DashboardController(ISevkiyatOperasyonFacade facade)
+    public DashboardController(IOperasyonSorguServisi sorgu)
     {
-        _facade = facade;
+        _sorgu = sorgu;
     }
 
     [HttpGet]
     public IActionResult Get()
     {
-        return Ok(_facade.DashboardGetir());
+        return Ok(_sorgu.DashboardGetir());
     }
 }

@@ -5,12 +5,15 @@ using AfetLojistik.Entities.Models;
 namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 
 /// <summary>
-/// Chain of Responsibility Deseni (Temel Halka): Onay halkaları arasındaki zincir bağlantısını ve
-/// yetki aşımı durumunda bir üst makama devir mekanizmasını yönetir (SOLID: OCP &amp; SRP).
+/// Chain of Responsibility Deseni (Temel Halka): Halkalar arasındaki zincir bağlantısını,
+/// yetkili makam belirleme şablonunu ve opsiyonel iz kaydını yönetir (SOLID: OCP &amp; SRP).
 /// </summary>
 public abstract class TalepOnayHandlerBase : ITalepOnayHandler
 {
     protected ITalepOnayHandler? _nextHandler;
+
+    protected abstract KullaniciRolu Rol { get; }
+    protected abstract bool YetkiliMi(YardimTalebi talep, out string gerekce);
 
     public ITalepOnayHandler SetNext(ITalepOnayHandler next)
     {
@@ -18,18 +21,21 @@ public abstract class TalepOnayHandlerBase : ITalepOnayHandler
         return next;
     }
 
-    public abstract OnayDurumu Onayla(YardimTalebi talep);
-
-    protected OnayDurumu SonrakiHalkayaDevret(YardimTalebi talep)
+    public KullaniciRolu YetkiliMakamiBelirle(YardimTalebi talep, IList<ZincirAdimi>? iz = null)
     {
-        // Mevcut halkanın yetkisi yetersizse talep bir sonraki onay halkasına iletilir.
-        if (_nextHandler is null)
+        if (YetkiliMi(talep, out string gerekce))
         {
-            talep.OnayDurumu = OnayDurumu.Bekliyor;
-            return OnayDurumu.Bekliyor;
+            iz?.Add(new ZincirAdimi(Rol, "Yetkili", gerekce));
+            return Rol;
         }
 
-        talep.OnayDurumu = OnayDurumu.UstMakamaAktarildi;
-        return _nextHandler.Onayla(talep);
+        if (_nextHandler is null)
+        {
+            iz?.Add(new ZincirAdimi(Rol, "Yetkili", gerekce));
+            return Rol;
+        }
+
+        iz?.Add(new ZincirAdimi(Rol, "Devretti", gerekce));
+        return _nextHandler.YetkiliMakamiBelirle(talep, iz);
     }
 }

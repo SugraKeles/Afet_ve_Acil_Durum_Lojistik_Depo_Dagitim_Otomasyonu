@@ -15,32 +15,51 @@ public sealed record KritikUyariKaydi(
 
 /// <summary>
 /// Observer Deseni (Concrete Observer): StokIzleyici'den gelen kritik stok ve SKT uyarılarını
-/// yakalayarak arayüzün okuyabileceği canlı uyarı listesinde toplar (SOLID: SRP).
+/// thread-safe biçimde canlı uyarı listesinde toplar (SOLID: SRP).
 /// </summary>
 public class KritikUyariGozlemcisi : IStokGozlemci
 {
+    private readonly object _kilit = new();
     private readonly List<KritikUyariKaydi> _uyarilar = [];
 
-    public IReadOnlyList<KritikUyariKaydi> Uyarilar => _uyarilar;
+    public IReadOnlyList<KritikUyariKaydi> Uyarilar
+    {
+        get
+        {
+            lock (_kilit)
+            {
+                return _uyarilar.ToList();
+            }
+        }
+    }
 
-    public void UyarilariTemizle() => _uyarilar.Clear();
+    public void UyarilariTemizle()
+    {
+        lock (_kilit)
+        {
+            _uyarilar.Clear();
+        }
+    }
 
     public void Guncelle(string uyariMesaji, StokPartisi parti)
     {
-        // Mesaj ön ekinden uyarı seviyesini belirleyip tekrarlı bildirimleri önler.
-        string seviye = uyariMesaji.Contains("SKT", StringComparison.OrdinalIgnoreCase)
-            ? "SKT UYARISI"
-            : "KRİTİK";
+        // Uyarı seviyesi yalnızca mesaj başındaki kesin etiketten belirlenir.
+        string seviye = uyariMesaji.StartsWith("[KRİTİK]", StringComparison.Ordinal)
+            ? "KRİTİK"
+            : "SKT UYARISI";
 
-        bool zatenVar = _uyarilar.Any(u => u.PartiId == parti.Id && u.Mesaj == uyariMesaji);
-        if (!zatenVar)
+        lock (_kilit)
         {
-            _uyarilar.Add(new KritikUyariKaydi(
-                parti.Id,
-                parti.MalzemeId,
-                seviye,
-                uyariMesaji,
-                DateTime.Now));
+            bool zatenVar = _uyarilar.Any(u => u.PartiId == parti.Id && u.Mesaj == uyariMesaji);
+            if (!zatenVar)
+            {
+                _uyarilar.Add(new KritikUyariKaydi(
+                    parti.Id,
+                    parti.MalzemeId,
+                    seviye,
+                    uyariMesaji,
+                    DateTime.Now));
+            }
         }
     }
 }
