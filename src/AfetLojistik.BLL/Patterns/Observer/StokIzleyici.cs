@@ -5,41 +5,61 @@ using AfetLojistik.Entities.Models;
 namespace AfetLojistik.BLL.Patterns.Observer;
 
 /// <summary>
-/// Observer Deseni (Subject): Stok ekleme veya düşüm sonrasında kritik eşik ve SKT sınırını
-/// denetleyerek kayıtlı tüm gözlemcilere anlık bildirim gönderir (SOLID: OCP &amp; DIP).
+/// Observer Deseni (Subject): Stok ekleme veya düşüm sonrasında depo bazlı kritik eşik ve parti bazlı SKT
+/// sınırını denetleyerek kayıtlı tüm gözlemcilere thread-safe biçimde bildirim gönderir (SOLID: OCP &amp; DIP).
 /// </summary>
 public class StokIzleyici : IStokSubject
 {
+    private readonly object _kilit = new();
     private readonly List<IStokGozlemci> _gozlemciler = [];
 
     public void AboneEkle(IStokGozlemci gozlemci)
     {
-        if (!_gozlemciler.Contains(gozlemci))
-            _gozlemciler.Add(gozlemci);
+        lock (_kilit)
+        {
+            if (!_gozlemciler.Contains(gozlemci))
+                _gozlemciler.Add(gozlemci);
+        }
     }
 
     public void AboneCikar(IStokGozlemci gozlemci)
     {
-        _gozlemciler.Remove(gozlemci);
+        lock (_kilit)
+        {
+            _gozlemciler.Remove(gozlemci);
+        }
     }
 
     public void Bildir(string uyariMesaji, StokPartisi parti)
     {
-        // Abone olan tüm gözlemci panellere olayı eşzamanlı yayınlar.
-        foreach (var gozlemci in _gozlemciler)
+        IStokGozlemci[] kopya;
+        lock (_kilit)
+        {
+            kopya = [.. _gozlemciler];
+        }
+
+        // Abone olan tüm gözlemci panellere kilidin dışında eşzamanlı yayın yapar.
+        foreach (var gozlemci in kopya)
             gozlemci.Guncelle(uyariMesaji, parti);
     }
 
-    public void StokKontrolEt(StokPartisi parti, Malzeme malzeme)
+    public void KritikStokKontrolEt(
+        StokPartisi temsilParti,
+        Malzeme malzeme,
+        int depoToplamMiktar,
+        string depoAdi)
     {
-        int sktEsikGun = DepoKonfigurasyon.Instance.SktUyariGunEsigi;
-
-        if (parti.Miktar < malzeme.KritikEsik)
+        if (depoToplamMiktar < malzeme.KritikEsik)
         {
             Bildir(
-                $"[KRİTİK] {malzeme.MalzemeAdi} — Stok: {parti.Miktar} Koli (Eşik: {malzeme.KritikEsik}) | Raf {parti.RafKodu}",
-                parti);
+                $"[KRİTİK] {malzeme.MalzemeAdi} — {depoAdi} toplam stok: {depoToplamMiktar} Koli (Eşik: {malzeme.KritikEsik})",
+                temsilParti);
         }
+    }
+
+    public void SktKontrolEt(StokPartisi parti, Malzeme malzeme)
+    {
+        int sktEsikGun = DepoKonfigurasyon.Instance.SktUyariGunEsigi;
 
         if (parti.SonKullanmaTarihi.HasValue)
         {

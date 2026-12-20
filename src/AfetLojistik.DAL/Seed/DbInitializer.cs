@@ -20,7 +20,7 @@ public static class DbInitializer
         var depolar = new List<Depo>
         {
             new() { Id = 1, DepoAdi = "Ankara Ana Lojistik Merkezi", Sehir = "Ankara", ToplamKapasiteM3 = 5000, MevcutDolulukM3 = 3420 },
-            new() { Id = 2, DepoAdi = "Adana Bölge Aktarma Deposu", Sehir = "Adana", ToplamKapasiteM3 = 3500, MevcutDolulukM3 = 2680 },
+            new() { Id = 2, DepoAdi = "Adana Bölge Aktarma Deposu", Sehir = "Adana", ToplamKapasiteM3 = 3500, MevcutDolulukM3 = 2689.6 },
             new() { Id = 3, DepoAdi = "İstanbul Avrupa Hub", Sehir = "İstanbul", ToplamKapasiteM3 = 6000, MevcutDolulukM3 = 3910 }
         };
         context.Depolar.AddRange(depolar);
@@ -61,7 +61,9 @@ public static class DbInitializer
             // Acil tıbbi müdahale seti (sevkiyat testleri için yeterli stok)
             new() { Id = 1112, DepoId = 1, MalzemeId = 6, Miktar = 500, GirisTarihi = bugun.AddDays(-5), SonKullanmaTarihi = bugun.AddMonths(6), RafKodu = "S-03" },
             // Bebek maması ek parti (FEFO karşılaştırması için uzak SKT'li parti)
-            new() { Id = 1115, DepoId = 2, MalzemeId = 1, Miktar = 120, GirisTarihi = bugun.AddDays(-3), SonKullanmaTarihi = bugun.AddDays(45), RafKodu = "A-16" }
+            new() { Id = 1115, DepoId = 2, MalzemeId = 1, Miktar = 120, GirisTarihi = bugun.AddDays(-3), SonKullanmaTarihi = bugun.AddDays(45), RafKodu = "A-16" },
+            // Adana deposunda eşik altı İçme Suyu partisi (120 < 300; depo bazlı kritik stok senaryosu)
+            new() { Id = 1118, DepoId = 2, MalzemeId = 3, Miktar = 120, GirisTarihi = bugun.AddDays(-2), SonKullanmaTarihi = bugun.AddMonths(10), RafKodu = "B-05" }
         };
         context.StokPartileri.AddRange(partiler);
 

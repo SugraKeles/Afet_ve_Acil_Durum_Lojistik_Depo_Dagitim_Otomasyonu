@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Package, AlertTriangle, Clock, Truck, BellRing, RefreshCw } from 'lucide-react';
 import { api } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
@@ -17,29 +17,66 @@ const KPI_RENK_SINIFLARI = {
   emerald: 'border-l-emerald-500 text-emerald-400'
 };
 
+function saatFormatla(tarih) {
+  return tarih.toLocaleTimeString('tr-TR', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit'
+  });
+}
+
 export default function DashboardView({ onBilgiGoster }) {
   const [veri, setVeri] = useState(null);
   const [yukleniyor, setYukleniyor] = useState(true);
+  const [aktifTab, setAktifTab] = useState('sevkiyat');
+  const [sonGuncelleme, setSonGuncelleme] = useState('');
+  const istekDevamEdiyorRef = useRef(false);
+  const otomatikHataGosterildiRef = useRef(false);
 
-  const verileriYukle = async () => {
-    setYukleniyor(true);
+  const verileriYukle = async (otomatik = false) => {
+    if (istekDevamEdiyorRef.current) return;
+    istekDevamEdiyorRef.current = true;
+    if (!otomatik) {
+      setYukleniyor(true);
+    }
+
     try {
       const sonuc = await api.getDashboard();
       setVeri(sonuc);
+      setSonGuncelleme(saatFormatla(new Date()));
+      otomatikHataGosterildiRef.current = false;
     } catch (err) {
-      onBilgiGoster?.('Dashboard Yüklenemedi', err.message, 'hata');
+      if (otomatik) {
+        if (!otomatikHataGosterildiRef.current) {
+          otomatikHataGosterildiRef.current = true;
+          onBilgiGoster?.('Dashboard Yüklenemedi', err.message, 'hata');
+        }
+      } else {
+        onBilgiGoster?.('Dashboard Yüklenemedi', err.message, 'hata');
+      }
     } finally {
+      istekDevamEdiyorRef.current = false;
       setYukleniyor(false);
     }
   };
 
   useEffect(() => {
-    verileriYukle();
+    verileriYukle(false);
+    const intervalId = setInterval(() => {
+      if (!document.hidden) {
+        verileriYukle(true);
+      }
+    }, 10000);
+    return () => clearInterval(intervalId);
   }, []);
 
   const kpis = veri?.kpis || [];
   const ozetKayitlar = veri?.ozetKayitlar || [];
   const kritikUyarilar = veri?.kritikUyarilar || [];
+
+  const sevkiyatKayitlari = ozetKayitlar.filter((k) => k.kod?.startsWith('SVK-'));
+  const partiKayitlari = ozetKayitlar.filter((k) => k.kod?.startsWith('PRT-'));
+  const gosterilenKayitlar = aktifTab === 'sevkiyat' ? sevkiyatKayitlari : partiKayitlari;
 
   return (
     <div className="space-y-6">
@@ -69,18 +106,50 @@ export default function DashboardView({ onBilgiGoster }) {
       {/* Orta Tablo ve Sağ Canlı Kritik Uyarı Akışı */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-[#1E293B] border border-slate-700/70 rounded-xl p-5">
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <h2 className="text-base font-bold text-slate-100">Güncel Stok ve Sevkiyat Özeti</h2>
               <p className="text-xs text-slate-400 mt-0.5">SQLite veritabanından canlı lojistik hareketleri</p>
             </div>
+            <div className="flex items-center gap-3">
+              {sonGuncelleme && (
+                <span className="text-xs text-slate-400">
+                  Son güncelleme: {sonGuncelleme}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => verileriYukle(false)}
+                className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md bg-[#0F172A] text-slate-300 border border-slate-700 hover:border-blue-500 transition-colors"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${yukleniyor ? 'animate-spin' : ''}`} />
+                <span>Yenile</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 mb-4 border-b border-slate-700/70 pb-3">
             <button
               type="button"
-              onClick={verileriYukle}
-              className="inline-flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-md bg-[#0F172A] text-slate-300 border border-slate-700 hover:border-blue-500 transition-colors"
+              onClick={() => setAktifTab('sevkiyat')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                aktifTab === 'sevkiyat'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-[#0F172A] text-slate-300 border border-slate-700 hover:border-slate-500'
+              }`}
             >
-              <RefreshCw className={`w-3.5 h-3.5 ${yukleniyor ? 'animate-spin' : ''}`} />
-              <span>Yenile</span>
+              Aktif Sevkiyatlar
+            </button>
+            <button
+              type="button"
+              onClick={() => setAktifTab('parti')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                aktifTab === 'parti'
+                  ? 'bg-blue-600 text-white'
+                  : 'bg-[#0F172A] text-slate-300 border border-slate-700 hover:border-slate-500'
+              }`}
+            >
+              Stok Partileri
             </button>
           </div>
 
@@ -96,7 +165,7 @@ export default function DashboardView({ onBilgiGoster }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800 text-sm">
-                {ozetKayitlar.map((kayit) => (
+                {gosterilenKayitlar.map((kayit) => (
                   <tr key={kayit.kod} className="hover:bg-slate-800/50 transition-colors">
                     <td className="py-3 px-3 font-mono text-xs text-blue-400">{kayit.kod}</td>
                     <td className="py-3 px-3 font-medium text-slate-100">{kayit.malzeme}</td>
@@ -107,10 +176,10 @@ export default function DashboardView({ onBilgiGoster }) {
                     </td>
                   </tr>
                 ))}
-                {!yukleniyor && ozetKayitlar.length === 0 && (
+                {!yukleniyor && gosterilenKayitlar.length === 0 && (
                   <tr>
                     <td colSpan="5" className="py-6 text-center text-xs text-slate-400">
-                      Kayıt bulunamadı.
+                      Kayıt yok.
                     </td>
                   </tr>
                 )}

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { PlusCircle, Search, ArrowUpRight } from 'lucide-react';
 import { api } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
+import { kategoriEtiketi } from '../utils/etiketler';
 
 export default function StokView({ onBilgiGoster }) {
   const [partiler, setPartiler] = useState([]);
@@ -79,7 +80,7 @@ export default function StokView({ onBilgiGoster }) {
       setStratejiOnizleme(sonuc);
       onBilgiGoster(
         `Strateji: ${sonuc.secilenStrateji}`,
-        `${sonuc.kategori} kategorisi için ${sonuc.secilenPartiler.length} parti çıkış sırasına alındı.`,
+        `${kategoriEtiketi(sonuc.kategori)} kategorisi için ${sonuc.secilenPartiler.length} parti çıkış sırasına alındı.`,
         'bilgi'
       );
     } catch (err) {
@@ -219,7 +220,7 @@ export default function StokView({ onBilgiGoster }) {
         <div className="bg-[#1E293B] border border-blue-500/40 rounded-xl p-4">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <span className="text-sm font-bold text-blue-400">
-              Strategy Önizlemesi: {stratejiOnizleme.secilenStrateji} ({stratejiOnizleme.kategori})
+              Strategy Önizlemesi: {stratejiOnizleme.secilenStrateji} ({kategoriEtiketi(stratejiOnizleme.kategori)})
             </span>
             <button
               type="button"
@@ -299,7 +300,7 @@ export default function StokView({ onBilgiGoster }) {
                       <p className="font-medium text-slate-100">{parti.malzemeAdi}</p>
                       <p className="text-[11px] text-slate-400">{parti.barkod}</p>
                     </td>
-                    <td className="py-3 px-3 text-slate-300">{parti.kategori}</td>
+                    <td className="py-3 px-3 text-slate-300">{kategoriEtiketi(parti.kategori)}</td>
                     <td className="py-3 px-3 text-slate-300">
                       <span>{parti.depoAdi}</span>
                       <span className="ml-2 text-xs text-slate-400">({parti.rafKodu})</span>

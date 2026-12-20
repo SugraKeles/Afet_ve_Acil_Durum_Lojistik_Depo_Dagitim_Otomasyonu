@@ -28,3 +28,17 @@ export function rolEtiketi(deger) {
   }
   return ROL_ETIKETLERI[deger] ?? deger;
 }
+
+const KATEGORI_ETIKETLERI = {
+  Gida: 'Gıda',
+  Tibbi: 'İlaç / Tıbbi',
+  Barinma: 'Barınma',
+  Giyim: 'Giyim / Hijyen'
+};
+
+export function kategoriEtiketi(deger) {
+  if (!deger || deger === '-') {
+    return '—';
+  }
+  return KATEGORI_ETIKETLERI[deger] ?? deger;
+}
