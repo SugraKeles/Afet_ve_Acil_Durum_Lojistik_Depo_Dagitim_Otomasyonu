@@ -2,6 +2,7 @@ using AfetLojistik.BLL.Interfaces;
 using AfetLojistik.BLL.Patterns.Builder;
 using AfetLojistik.BLL.Patterns.Facade;
 using AfetLojistik.BLL.Patterns.Observer;
+using AfetLojistik.BLL.Services;
 using AfetLojistik.DAL.Context;
 using AfetLojistik.DAL.Seed;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<KritikUyariGozlemcisi>();
         services.AddScoped<ISevkiyatPaketiBuilder, SevkiyatPaketiBuilder>();
         services.AddScoped<ISevkiyatOperasyonFacade, SevkiyatOperasyonFacade>();
+        services.AddScoped<IKimlikDogrulamaServisi, KimlikDogrulamaServisi>();
 
         return services;
     }

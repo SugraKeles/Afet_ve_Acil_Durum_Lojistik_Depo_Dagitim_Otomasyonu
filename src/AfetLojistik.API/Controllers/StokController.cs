@@ -1,10 +1,12 @@
 using AfetLojistik.BLL.DTOs;
 using AfetLojistik.BLL.Interfaces;
 using AfetLojistik.Entities.Enums;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AfetLojistik.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class StokController : ControllerBase
@@ -22,6 +24,7 @@ public class StokController : ControllerBase
         return Ok(_facade.StoklariGetir());
     }
 
+    [Authorize(Roles = "Operator,DepoMuduru,AfetKoordinatoru")]
     [HttpPost]
     public IActionResult Post([FromBody] StokGirisIstekDto istek)
     {

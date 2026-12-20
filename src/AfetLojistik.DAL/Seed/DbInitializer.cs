@@ -1,4 +1,5 @@
 using AfetLojistik.DAL.Context;
+using AfetLojistik.DAL.Security;
 using AfetLojistik.Entities.Enums;
 using AfetLojistik.Entities.Models;
 
@@ -26,10 +27,10 @@ public static class DbInitializer
 
         var kullanicilar = new List<Kullanici>
         {
-            new() { Id = 1, AdSoyad = "Ahmet Yılmaz", KullaniciAdi = "koordinator.ahmet", Sifre = "123456", Rol = KullaniciRolu.AfetKoordinatoru, DepoId = null },
-            new() { Id = 2, AdSoyad = "Elif Demir", KullaniciAdi = "mudur.elif", Sifre = "123456", Rol = KullaniciRolu.DepoMuduru, DepoId = 1 },
-            new() { Id = 3, AdSoyad = "Mehmet Kaya", KullaniciAdi = "saha.mehmet", Sifre = "123456", Rol = KullaniciRolu.SahaSorumlusu, DepoId = 2 },
-            new() { Id = 4, AdSoyad = "Zeynep Aksoy", KullaniciAdi = "operator.zeynep", Sifre = "123456", Rol = KullaniciRolu.Operator, DepoId = 1 }
+            new() { Id = 1, AdSoyad = "Ahmet Yılmaz", KullaniciAdi = "koordinator.ahmet", Sifre = SifreHasher.Hashle("123456"), Rol = KullaniciRolu.AfetKoordinatoru, DepoId = null },
+            new() { Id = 2, AdSoyad = "Elif Demir", KullaniciAdi = "mudur.elif", Sifre = SifreHasher.Hashle("123456"), Rol = KullaniciRolu.DepoMuduru, DepoId = 1 },
+            new() { Id = 3, AdSoyad = "Mehmet Kaya", KullaniciAdi = "saha.mehmet", Sifre = SifreHasher.Hashle("123456"), Rol = KullaniciRolu.SahaSorumlusu, DepoId = 2 },
+            new() { Id = 4, AdSoyad = "Zeynep Aksoy", KullaniciAdi = "operator.zeynep", Sifre = SifreHasher.Hashle("123456"), Rol = KullaniciRolu.Operator, DepoId = 1 }
         };
         context.Kullanicilar.AddRange(kullanicilar);
 

@@ -1,9 +1,11 @@
 using AfetLojistik.BLL.DTOs;
 using AfetLojistik.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AfetLojistik.API.Controllers;
 
+[Authorize(Roles = "DepoMuduru,AfetKoordinatoru")]
 [ApiController]
 [Route("api/veri-aktarim")]
 public class VeriAktarimController : ControllerBase

@@ -3,7 +3,9 @@ import { CheckCircle2, XCircle, Send } from 'lucide-react';
 import { api } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 
-export default function TalepOnayView({ onBilgiGoster }) {
+export default function TalepOnayView({ onBilgiGoster, kullanici }) {
+  const talepOlusturabilir = kullanici?.rolId !== 'Operator';
+
   const [talepler, setTalepler] = useState([]);
   const [malzemeler, setMalzemeler] = useState([]);
   const [aciliyetFiltre, setAciliyetFiltre] = useState('Tumu');
@@ -76,6 +78,7 @@ export default function TalepOnayView({ onBilgiGoster }) {
   return (
     <div className="space-y-6">
       {/* Talep Oluşturma Formu */}
+      {talepOlusturabilir && (
       <form
         onSubmit={handleTalepOlustur}
         className="bg-[#1E293B] border border-slate-700/70 rounded-xl p-5"
@@ -141,6 +144,7 @@ export default function TalepOnayView({ onBilgiGoster }) {
           </button>
         </div>
       </form>
+      )}
 
       {/* Talepler Listesi */}
       <div className="bg-[#1E293B] border border-slate-700/70 rounded-xl p-5">

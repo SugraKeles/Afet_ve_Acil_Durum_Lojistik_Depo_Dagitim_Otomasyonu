@@ -3,7 +3,12 @@ import { Truck, PlayCircle, CheckCheck, Snowflake } from 'lucide-react';
 import { api } from '../services/api';
 import StatusBadge from '../components/StatusBadge';
 
-export default function SevkiyatView({ onBilgiGoster }) {
+export default function SevkiyatView({ onBilgiGoster, kullanici }) {
+  const rolId = kullanici?.rolId;
+  const sevkiyatOlusturabilir = ['Operator', 'DepoMuduru', 'AfetKoordinatoru'].includes(rolId);
+  const yolaCikarabilir = ['Operator', 'DepoMuduru', 'AfetKoordinatoru'].includes(rolId);
+  const teslimEdebilir = ['SahaSorumlusu', 'AfetKoordinatoru'].includes(rolId);
+
   const [sevkiyatlar, setSevkiyatlar] = useState([]);
   const [talepler, setTalepler] = useState([]);
   const [depolar, setDepolar] = useState([]);
@@ -76,6 +81,7 @@ export default function SevkiyatView({ onBilgiGoster }) {
   return (
     <div className="space-y-6">
       {/* Sevkiyat Planlama Formu */}
+      {sevkiyatOlusturabilir && (
       <form
         onSubmit={handleOlustur}
         className="bg-[#1E293B] border border-slate-700/70 rounded-xl p-5"
@@ -182,6 +188,7 @@ export default function SevkiyatView({ onBilgiGoster }) {
           </button>
         </div>
       </form>
+      )}
 
       {/* Sevkiyatlar Tablosu */}
       <div className="bg-[#1E293B] border border-slate-700/70 rounded-xl p-5">
@@ -216,6 +223,7 @@ export default function SevkiyatView({ onBilgiGoster }) {
                     <StatusBadge label={svk.durum} />
                   </td>
                   <td className="py-3 px-3 text-right space-x-2 whitespace-nowrap">
+                    {yolaCikarabilir && (
                     <button
                       type="button"
                       onClick={() => handleDurumGecisi(svk, 'Yolda')}
@@ -224,6 +232,8 @@ export default function SevkiyatView({ onBilgiGoster }) {
                       <PlayCircle className="w-3.5 h-3.5" />
                       <span>Yola Çıkar</span>
                     </button>
+                    )}
+                    {teslimEdebilir && (
                     <button
                       type="button"
                       onClick={() => handleDurumGecisi(svk, 'TeslimEdildi')}
@@ -232,6 +242,7 @@ export default function SevkiyatView({ onBilgiGoster }) {
                       <CheckCheck className="w-3.5 h-3.5" />
                       <span>Teslim Edildi</span>
                     </button>
+                    )}
                   </td>
                 </tr>
               ))}

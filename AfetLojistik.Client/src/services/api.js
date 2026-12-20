@@ -1,12 +1,27 @@
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5048/api';
 
+let authToken = null;
+let yetkisizlikDinleyicisi = null;
+
+export function tokenAyarla(token) {
+  authToken = token || null;
+}
+
+export function yetkisizlikDinleyicisiAyarla(fn) {
+  yetkisizlikDinleyicisi = typeof fn === 'function' ? fn : null;
+}
+
 async function request(path, options = {}) {
+  const { headers: ozelBasliklar, ...digerSecenekler } = options;
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    ...(ozelBasliklar || {})
+  };
+
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: {
-      'Content-Type': 'application/json',
-      ...(options.headers || {})
-    },
-    ...options
+    ...digerSecenekler,
+    headers
   });
 
   const text = await response.text();
@@ -20,9 +35,17 @@ async function request(path, options = {}) {
   }
 
   if (!response.ok) {
+    if (response.status === 401 && path !== '/auth/giris' && yetkisizlikDinleyicisi) {
+      yetkisizlikDinleyicisi();
+    }
+
+    const varsayilanMesaj =
+      response.status === 403
+        ? 'Bu işlem için yetkiniz yok.'
+        : `API hatası (${response.status})`;
+
     const hataMesaji =
-      (data && (data.hata || data.message || data.title)) ||
-      `API hatası (${response.status})`;
+      (data && (data.hata || data.message || data.title)) || varsayilanMesaj;
     throw new Error(hataMesaji);
   }
 
@@ -30,6 +53,11 @@ async function request(path, options = {}) {
 }
 
 export const api = {
+  giris: (kullaniciAdi, sifre) =>
+    request('/auth/giris', {
+      method: 'POST',
+      body: JSON.stringify({ kullaniciAdi, sifre })
+    }),
   getDashboard: () => request('/dashboard'),
   getStok: () => request('/stok'),
   createStok: (payload) =>

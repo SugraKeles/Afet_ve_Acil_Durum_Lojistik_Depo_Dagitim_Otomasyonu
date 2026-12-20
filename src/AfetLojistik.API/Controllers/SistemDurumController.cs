@@ -1,4 +1,5 @@
 using AfetLojistik.BLL.Patterns.Singleton;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AfetLojistik.API.Controllers;
@@ -6,6 +7,7 @@ namespace AfetLojistik.API.Controllers;
 /// <summary>
 /// API sağlık ve temel depo konfigürasyon bilgisi uç noktası.
 /// </summary>
+[AllowAnonymous]
 [ApiController]
 [Route("api/[controller]")]
 public class SistemDurumController : ControllerBase

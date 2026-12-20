@@ -1,9 +1,11 @@
 using AfetLojistik.BLL.DTOs;
 using AfetLojistik.BLL.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace AfetLojistik.API.Controllers;
 
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class TaleplerController : ControllerBase
@@ -21,6 +23,7 @@ public class TaleplerController : ControllerBase
         return Ok(_facade.TalepleriGetir());
     }
 
+    [Authorize(Roles = "SahaSorumlusu,DepoMuduru,AfetKoordinatoru")]
     [HttpPost]
     public IActionResult Post([FromBody] TalepOlusturIstekDto istek)
     {
@@ -35,6 +38,7 @@ public class TaleplerController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "SahaSorumlusu,DepoMuduru,AfetKoordinatoru")]
     [HttpPut("{id:int}/durum")]
     public IActionResult DurumGuncelle(int id, [FromBody] TalepDurumGuncelleDto istek)
     {

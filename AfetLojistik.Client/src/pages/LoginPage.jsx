@@ -1,20 +1,40 @@
 import React, { useState } from 'react';
-import { ShieldAlert, Lock, User, BadgeCheck } from 'lucide-react';
-import { roller } from '../data/mockData';
+import { ShieldAlert, Lock, User } from 'lucide-react';
+import { api } from '../services/api';
+import { rolEtiketi } from '../utils/yetkiler';
+
+const DEMO_HESAPLAR = [
+  { kullaniciAdi: 'koordinator.ahmet', rol: 'AfetKoordinatoru' },
+  { kullaniciAdi: 'mudur.elif', rol: 'DepoMuduru' },
+  { kullaniciAdi: 'saha.mehmet', rol: 'SahaSorumlusu' },
+  { kullaniciAdi: 'operator.zeynep', rol: 'Operator' }
+];
 
 export default function LoginPage({ onGiris }) {
   const [kullaniciAdi, setKullaniciAdi] = useState('koordinator.ahmet');
   const [sifre, setSifre] = useState('123456');
-  const [rolId, setRolId] = useState('AfetKoordinatoru');
+  const [hata, setHata] = useState('');
+  const [yukleniyor, setYukleniyor] = useState(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    const seciliRol = roller.find((r) => r.id === rolId) || roller[0];
-    onGiris({
-      kullaniciAdi: kullaniciAdi.trim() || 'Operatör',
-      rolId: seciliRol.id,
-      rolAd: seciliRol.ad
-    });
+    setHata('');
+    setYukleniyor(true);
+    try {
+      const sonuc = await api.giris(kullaniciAdi.trim(), sifre);
+      onGiris({
+        kullaniciAdi: sonuc.kullaniciAdi,
+        adSoyad: sonuc.adSoyad,
+        rolId: sonuc.rol,
+        rolAd: rolEtiketi(sonuc.rol),
+        token: sonuc.token,
+        depoId: sonuc.depoId
+      });
+    } catch (err) {
+      setHata(err.message || 'Giriş yapılamadı.');
+    } finally {
+      setYukleniyor(false);
+    }
   };
 
   return (
@@ -36,6 +56,12 @@ export default function LoginPage({ onGiris }) {
               <p className="text-xs text-slate-400 mt-0.5">Depo & Acil Durum Dağıtım Otomasyonu</p>
             </div>
           </div>
+
+          {hata && (
+            <div className="mb-4 px-3 py-2.5 rounded-lg bg-red-500/15 border border-red-500/30 text-xs font-medium text-red-300">
+              {hata}
+            </div>
+          )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
@@ -70,33 +96,40 @@ export default function LoginPage({ onGiris }) {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-300 mb-1.5">
-                Yetki Rolü
-              </label>
-              <div className="relative">
-                <BadgeCheck className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <select
-                  value={rolId}
-                  onChange={(e) => setRolId(e.target.value)}
-                  className="w-full bg-[#0F172A] border border-slate-700 rounded-lg pl-9 pr-3 py-2.5 text-sm text-slate-100 focus:outline-none focus:border-blue-500"
-                >
-                  {roller.map((rol) => (
-                    <option key={rol.id} value={rol.id}>
-                      {rol.ad}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
             <button
               type="submit"
-              className="w-full mt-2 bg-blue-600 hover:bg-blue-500 text-white font-semibold py-2.5 rounded-lg text-sm transition-colors shadow-lg shadow-blue-600/25"
+              disabled={yukleniyor}
+              className="w-full mt-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-60 disabled:cursor-not-allowed text-white font-semibold py-2.5 rounded-lg text-sm transition-colors shadow-lg shadow-blue-600/25"
             >
-              Sisteme Giriş Yap
+              {yukleniyor ? 'Giriş yapılıyor...' : 'Sisteme Giriş Yap'}
             </button>
           </form>
+
+          <div className="mt-5 pt-4 border-t border-slate-700/70">
+            <p className="text-[11px] font-semibold text-slate-400 mb-2">
+              Demo hesapları <span className="font-normal">(şifre: 123456)</span>
+            </p>
+            <div className="grid grid-cols-2 gap-1.5">
+              {DEMO_HESAPLAR.map((hesap) => (
+                <button
+                  key={hesap.kullaniciAdi}
+                  type="button"
+                  onClick={() => {
+                    setKullaniciAdi(hesap.kullaniciAdi);
+                    setHata('');
+                  }}
+                  className="text-left px-2.5 py-1.5 rounded-md bg-[#0F172A] hover:bg-slate-800 border border-slate-700/70 transition-colors"
+                >
+                  <p className="text-[11px] font-mono text-slate-200 truncate">
+                    {hesap.kullaniciAdi}
+                  </p>
+                  <p className="text-[10px] text-slate-400 truncate">
+                    {rolEtiketi(hesap.rol)}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </div>
 
           <p className="text-[11px] text-slate-400 text-center mt-5">
             Afet Lojistik Kriz Kontrol Merkezi • .NET 8 Web API &amp; SQLite

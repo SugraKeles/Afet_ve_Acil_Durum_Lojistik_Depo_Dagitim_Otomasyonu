@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Sidebar from './components/Sidebar';
 import Toast from './components/Toast';
 import LoginPage from './pages/LoginPage';
@@ -7,6 +7,40 @@ import StokView from './views/StokView';
 import TalepOnayView from './views/TalepOnayView';
 import SevkiyatView from './views/SevkiyatView';
 import VeriAktarimView from './views/VeriAktarimView';
+import { tokenAyarla, yetkisizlikDinleyicisiAyarla } from './services/api';
+import { sekmeGorunurMu } from './utils/yetkiler';
+
+const OTURUM_ANAHTARI = 'afet_lojistik_oturum';
+
+function oturumOku() {
+  try {
+    const ham = sessionStorage.getItem(OTURUM_ANAHTARI);
+    if (!ham) return null;
+    const veri = JSON.parse(ham);
+    if (veri && veri.token && veri.rolId) {
+      return veri;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function oturumYaz(kullanici) {
+  try {
+    sessionStorage.setItem(OTURUM_ANAHTARI, JSON.stringify(kullanici));
+  } catch {
+    // sessionStorage erişimi engellenirse sessizce yok say
+  }
+}
+
+function oturumTemizle() {
+  try {
+    sessionStorage.removeItem(OTURUM_ANAHTARI);
+  } catch {
+    // sessionStorage erişimi engellenirse sessizce yok say
+  }
+}
 
 const SAYFA_BASLIKLARI = {
   dashboard: {
@@ -32,38 +66,75 @@ const SAYFA_BASLIKLARI = {
 };
 
 export default function App() {
-  const [kullanici, setKullanici] = useState(null);
+  const [kullanici, setKullanici] = useState(() => {
+    const kayitli = oturumOku();
+    if (kayitli?.token) {
+      tokenAyarla(kayitli.token);
+    }
+    return kayitli;
+  });
   const [aktifSekme, setAktifSekme] = useState('dashboard');
   const [toast, setToast] = useState(null);
   const timerRef = useRef(null);
 
-  const bilgiGoster = (baslik, mesaj, tip = 'bilgi') => {
+  const bilgiGoster = useCallback((baslik, mesaj, tip = 'bilgi') => {
     setToast({ baslik, mesaj, tip });
     if (timerRef.current) clearTimeout(timerRef.current);
     timerRef.current = setTimeout(() => setToast(null), 5000);
-  };
+  }, []);
+
+  const cikisYap = useCallback(() => {
+    tokenAyarla(null);
+    oturumTemizle();
+    setKullanici(null);
+    setAktifSekme('dashboard');
+  }, []);
+
+  useEffect(() => {
+    yetkisizlikDinleyicisiAyarla(() => {
+      cikisYap();
+      bilgiGoster(
+        'Oturum Süresi Doldu',
+        'Oturum süresi doldu, lütfen yeniden giriş yapın.',
+        'hata'
+      );
+    });
+    return () => yetkisizlikDinleyicisiAyarla(null);
+  }, [cikisYap, bilgiGoster]);
+
+  useEffect(() => {
+    if (kullanici && !sekmeGorunurMu(kullanici.rolId, aktifSekme)) {
+      setAktifSekme('dashboard');
+    }
+  }, [kullanici, aktifSekme]);
 
   if (!kullanici) {
     return (
-      <LoginPage
-        onGiris={(bilgi) => {
-          setKullanici(bilgi);
-          setAktifSekme('dashboard');
-        }}
-      />
+      <>
+        <LoginPage
+          onGiris={(bilgi) => {
+            tokenAyarla(bilgi.token);
+            oturumYaz(bilgi);
+            setKullanici(bilgi);
+            setAktifSekme('dashboard');
+          }}
+        />
+        <Toast toast={toast} onClose={() => setToast(null)} />
+      </>
     );
   }
 
-  const ustBilgi = SAYFA_BASLIKLARI[aktifSekme] || SAYFA_BASLIKLARI.dashboard;
+  const gecerliSekme = sekmeGorunurMu(kullanici.rolId, aktifSekme) ? aktifSekme : 'dashboard';
+  const ustBilgi = SAYFA_BASLIKLARI[gecerliSekme] || SAYFA_BASLIKLARI.dashboard;
 
   const icerikRender = () => {
-    switch (aktifSekme) {
+    switch (gecerliSekme) {
       case 'stok':
         return <StokView onBilgiGoster={bilgiGoster} />;
       case 'talep':
-        return <TalepOnayView onBilgiGoster={bilgiGoster} />;
+        return <TalepOnayView onBilgiGoster={bilgiGoster} kullanici={kullanici} />;
       case 'sevkiyat':
-        return <SevkiyatView onBilgiGoster={bilgiGoster} />;
+        return <SevkiyatView onBilgiGoster={bilgiGoster} kullanici={kullanici} />;
       case 'veri':
         return <VeriAktarimView onBilgiGoster={bilgiGoster} />;
       case 'dashboard':
@@ -75,10 +146,10 @@ export default function App() {
   return (
     <div className="min-h-screen bg-[#0F172A] text-slate-100 flex">
       <Sidebar
-        aktifSekme={aktifSekme}
+        aktifSekme={gecerliSekme}
         onSekmeDegistir={setAktifSekme}
         kullanici={kullanici}
-        onCikis={() => setKullanici(null)}
+        onCikis={cikisYap}
       />
 
       <div className="flex-1 flex flex-col min-w-0">
