@@ -18,5 +18,6 @@ public interface ISevkiyatPaketiBuilder
     ISevkiyatPaketiBuilder SetArac(string aracPlaka, string aracTipi, double kapasiteM3);
     ISevkiyatPaketiBuilder SetSogukZincir(bool gerekli);
     ISevkiyatPaketiBuilder AddMalzeme(StokPartisi parti, int miktar);
+    ISevkiyatPaketiBuilder AddMalzeme(StokPartisi parti, int miktar, double birimHacim);
     SevkiyatPaketi Build();
 }

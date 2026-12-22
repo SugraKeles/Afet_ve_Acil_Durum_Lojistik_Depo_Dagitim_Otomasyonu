@@ -80,8 +80,7 @@ public abstract class VeriAktarimAdapterTabani : IVeriAktarimAdapter
     protected abstract StokPartisi StokPartisiEsle(HamKayit kayit, IVeriReferansCozumleyici? cozumleyici);
     protected abstract YardimTalebi TalepEsle(HamKayit kayit, IVeriReferansCozumleyici? cozumleyici);
 
-    protected static string IcerikOku(string kaynak) =>
-        File.Exists(kaynak) ? File.ReadAllText(kaynak) : kaynak;
+    protected static string IcerikOku(string kaynak) => kaynak;
 
     protected static IEnumerable<(int SatirNo, string Satir)> NumaraliSatirlariGetir(string icerik)
     {

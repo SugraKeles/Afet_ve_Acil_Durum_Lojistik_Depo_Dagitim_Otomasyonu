@@ -107,10 +107,7 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         {
             if (kalan <= 0) break;
             int dusulecek = Math.Min(parti.Miktar, kalan);
-            if (_builder is SevkiyatPaketiBuilder somutBuilder)
-                somutBuilder.AddMalzeme(parti, dusulecek, malzeme.BirimHacim);
-            else
-                _builder.AddMalzeme(parti, dusulecek);
+            _builder.AddMalzeme(parti, dusulecek, malzeme.BirimHacim);
 
             parti.Miktar -= dusulecek;
             depo.MevcutDolulukM3 = Math.Max(0, Math.Round(depo.MevcutDolulukM3 - dusulecek * malzeme.BirimHacim, 2));
