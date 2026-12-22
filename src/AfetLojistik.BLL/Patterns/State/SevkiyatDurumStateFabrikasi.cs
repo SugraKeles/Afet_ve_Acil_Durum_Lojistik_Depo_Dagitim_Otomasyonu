@@ -3,15 +3,15 @@ using AfetLojistik.Entities.Enums;
 
 namespace AfetLojistik.BLL.Patterns.State;
 
-
+/// <summary>
 /// State Deseni (Durum Çözümleyici): SevkiyatDurumu enum değerini ilgili somut
 /// ISevkiyatDurumState nesnesine eşler (SOLID: DIP).
-
+/// </summary>
 /// <remarks>
 /// DESEN: State (Simple Factory / Çözümleyici)
 /// NEDEN: SevkiyatDurumu enum değerinden uygun somut durum nesnesini tek merkezde üretir.
 /// KULLANIM YERİ: SevkiyatOperasyonFacade.SevkiyatDurumIlerlet.
-/// İLKE: DIP ile çağıran kod ISevkiyatDurumState arayüzüne bağımlıdır.
+/// İLKE: DIP (çağıran kod ISevkiyatDurumState arayüzüne bağımlıdır).
 /// </remarks>
 public static class SevkiyatDurumStateFabrikasi
 {

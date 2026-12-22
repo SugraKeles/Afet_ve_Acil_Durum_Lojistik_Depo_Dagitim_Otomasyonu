@@ -3,9 +3,9 @@ using AfetLojistik.DAL.Context;
 
 namespace AfetLojistik.BLL.Services;
 
-
+/// <summary>
 /// Malzeme ve depo referanslarını tek sorguyla belleğe alıp satır bazlı çözümleme sağlar.
-
+/// </summary>
 public sealed class VeriReferansCozumleyici : IVeriReferansCozumleyici
 {
     private readonly Dictionary<string, int> _barkoddanMalzemeId = new(StringComparer.Ordinal);

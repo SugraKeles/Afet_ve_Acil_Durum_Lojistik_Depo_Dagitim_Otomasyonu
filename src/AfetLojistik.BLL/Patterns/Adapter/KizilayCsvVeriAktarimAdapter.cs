@@ -4,10 +4,10 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.Adapter;
 
-
+/// <summary>
 /// Adapter Deseni (Türk Kızılay CSV Adaptörü): Başlık adlı ve barkod tabanlı CSV şemasını
 /// (depo adı/şehir ve barkod çözümlemesi ile) sistem modellerine dönüştürür.
-
+/// </summary>
 /// <remarks>
 /// DESEN: Adapter (ConcreteAdapter - Türk Kızılay CSV) + Template Method (ConcreteClass)
 /// NEDEN: Başlık sırası serbest, barkod ve depo adı/şehir tabanlı Kızılay CSV şemasını sistem modellerine uyarlar.

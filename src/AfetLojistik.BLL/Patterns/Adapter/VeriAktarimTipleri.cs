@@ -1,8 +1,8 @@
 namespace AfetLojistik.BLL.Patterns.Adapter;
 
-
+/// <summary>
 /// Dış kurum aktarım sonuçlarını, satır hatalarını ve ayrıştırılmış ara kayıtları taşıyan ortak tipler.
-
+/// </summary>
 /// <remarks>
 /// DESEN: Adapter + Template Method (Destekleyici Veri Tipleri ve Satır Hatası İstisnası)
 /// NEDEN: Kısmi kabul ve satır bazlı hata raporlama çıktılarının tüm adaptörlerde tek şemayla taşınmasını sağlar.

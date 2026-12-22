@@ -3,9 +3,9 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Interfaces;
 
-
+/// <summary>
 /// Strategy Deseni: Malzeme kategorisi ve aciliyet durumuna göre stok çıkış algoritması sözleşmesi.
-
+/// </summary>
 /// <remarks>
 /// DESEN: Strategy (Strategy Arayüzü)
 /// NEDEN: Farklı stok çıkış algoritmalarını (FEFO, FIFO, Acil Öncelik) tek sözleşme altında değiştirilebilir kılar.

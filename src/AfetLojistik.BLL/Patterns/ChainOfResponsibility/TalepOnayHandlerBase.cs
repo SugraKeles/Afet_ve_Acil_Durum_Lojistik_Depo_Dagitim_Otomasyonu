@@ -4,10 +4,10 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 
-
+/// <summary>
 /// Chain of Responsibility Deseni (Temel Halka): Halkalar arasındaki zincir bağlantısını,
-/// yetkili makam belirleme şablonunu ve opsiyonel iz kaydını yönetir.
-
+/// yetkili makam belirleme şablonunu ve opsiyonel iz kaydını yönetir (SOLID: OCP &amp; SRP).
+/// </summary>
 /// <remarks>
 /// DESEN: Chain of Responsibility (Abstract Handler) + Template Method (küçük şablon akışı)
 /// NEDEN: Tüm onay halkalarının devir, iz kaydı ve sonraki halkaya yönlendirme akışını tek tabanda toplar.

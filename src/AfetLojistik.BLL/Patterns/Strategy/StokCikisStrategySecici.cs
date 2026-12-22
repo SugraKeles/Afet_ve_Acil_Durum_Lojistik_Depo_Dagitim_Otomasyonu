@@ -4,15 +4,15 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.Strategy;
 
-
+/// <summary>
 /// Strategy Seçici: Malzeme kategorisine göre çalışma zamanında uygun stok çıkış stratejisini
-/// döndürerek istemci kodunu somut strateji bağımlılığından arındırır.
-
+/// döndürerek istemci kodunu somut strateji bağımlılığından arındırır (SOLID: DIP).
+/// </summary>
 /// <remarks>
 /// DESEN: Strategy (Simple Factory / Seçici)
 /// NEDEN: Çağıran sınıfları somut FEFO, FIFO ve Acil Öncelik stratejilerine doğrudan bağımlı olmaktan kurtarır.
 /// KULLANIM YERİ: SevkiyatOperasyonFacade.SevkiyatOlustur; OperasyonSorguServisi.StratejiOnizle; FefoStrategy, FifoStrategy, AcilOncelikStrategy (MiktarKadarPartiTopla).
-/// İLKE: DIP, DRY ile parti toplama döngüsü tek yardımcıdadır.
+/// İLKE: DIP, DRY (parti toplama döngüsü tek yardımcıdadır).
 /// </remarks>
 public static class StokCikisStrategySecici
 {

@@ -14,11 +14,11 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.Facade;
 
-
+/// <summary>
 /// Facade Deseni: Stok stratejisi, onay zinciri, durum makinesi, gözlemci, adaptör ve paket oluşturucu
 /// alt sistemlerini komut tarafında (yazma işlemleri) tek giriş kapısı arkasında koordine eder.
 /// Salt okuma sorguları OperasyonSorguServisi'ndedir (SRP).
-
+/// </summary>
 /// <remarks>
 /// DESEN: Facade (Komut Tarafı)
 /// NEDEN: Controller katmanını alt sistem desenlerinin (Strategy, Builder, State, Chain, Observer, Adapter) karmaşıklığından izole eder.

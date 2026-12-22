@@ -3,9 +3,9 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.Observer;
 
-
+/// <summary>
 /// Gözlemci tarafından yakalanan kritik stok / SKT uyarı kaydı.
-
+/// </summary>
 public sealed record KritikUyariKaydi(
     int PartiId,
     int MalzemeId,
@@ -13,15 +13,15 @@ public sealed record KritikUyariKaydi(
     string Mesaj,
     DateTime OlusturmaZamani);
 
-
+/// <summary>
 /// Observer Deseni (Concrete Observer): StokIzleyici'den gelen kritik stok ve SKT uyarılarını
-/// thread-safe biçimde canlı uyarı listesinde toplar.
-
+/// thread-safe biçimde canlı uyarı listesinde toplar (SOLID: SRP).
+/// </summary>
 /// <remarks>
 /// DESEN: Observer (ConcreteObserver)
 /// NEDEN: StokIzleyici'den gelen uyarıları tekilleştirip thread-safe biçimde Dashboard ve sorgular için saklar.
 /// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: Singleton); SevkiyatOperasyonFacade (abone kaydı); OperasyonSorguServisi (abone kaydı ve okuma); StokKritikTests ve diğer Facade testleri.
-/// İLKE: SRP ile uyarı saklama ve tekilleştirme bildirim üretiminden ayrıdır.
+/// İLKE: SRP (uyarı saklama ve tekilleştirme bildirim üretiminden ayrıdır).
 /// </remarks>
 public class KritikUyariGozlemcisi : IStokGozlemci
 {

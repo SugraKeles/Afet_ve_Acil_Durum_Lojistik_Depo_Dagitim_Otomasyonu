@@ -2,9 +2,9 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Interfaces;
 
-
+/// <summary>
 /// State Deseni: Sevkiyat yaşam döngüsü durum geçişlerini yöneten sözleşme.
-
+/// </summary>
 /// <remarks>
 /// DESEN: State (State Arayüzü)
 /// NEDEN: Sevkiyat durum geçiş işlemlerini (YolaCikar, TeslimEt) durum nesnelerine delege etmek için ortak sözleşme sağlar.

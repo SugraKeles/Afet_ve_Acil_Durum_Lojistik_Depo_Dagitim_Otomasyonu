@@ -5,10 +5,10 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.Adapter;
 
-
+/// <summary>
 /// Adapter Deseni (AFAD JSON Adaptörü): AFAD JSON dizi şemasındaki stok ve talep verilerini
 /// sistemin standart StokPartisi ve YardimTalebi modellerine dönüştürür (SOLID: SRP &amp; OCP).
-
+/// </summary>
 /// <remarks>
 /// DESEN: Adapter (ConcreteAdapter - AFAD JSON) + Template Method (ConcreteClass)
 /// NEDEN: AFAD JSON dizi şemasını sistemin StokPartisi ve YardimTalebi modellerine uyarlar.

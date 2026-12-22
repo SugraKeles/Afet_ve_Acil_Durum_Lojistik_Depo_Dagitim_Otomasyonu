@@ -2,9 +2,9 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Interfaces;
 
-
+/// <summary>
 /// Builder Deseni: Karmaşık sevkiyat paketi ve manifestosunu adım adım inşa eden sözleşme.
-
+/// </summary>
 /// <remarks>
 /// DESEN: Builder (Builder Arayüzü)
 /// NEDEN: SevkiyatPaketi üretim adımlarını Facade'den soyutlayarak fluent arayüz sağlar.

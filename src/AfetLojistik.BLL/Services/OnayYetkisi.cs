@@ -2,9 +2,9 @@ using AfetLojistik.Entities.Enums;
 
 namespace AfetLojistik.BLL.Services;
 
-
+/// <summary>
 /// Talep onay hiyerarşisindeki rol sıralamasını ve karar yetkisi kontrolünü tek yerde tutar.
-
+/// </summary>
 public static class OnayYetkisi
 {
     public static int Sira(KullaniciRolu rol) => rol switch

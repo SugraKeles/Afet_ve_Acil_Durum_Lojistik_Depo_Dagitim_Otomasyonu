@@ -4,10 +4,10 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.State;
 
-
+/// <summary>
 /// State Deseni (Yolda Durumu): Sevkiyatın teslim edilmesine izin verir;
-/// halihazırda yolda olan sevkiyatın tekrar yola çıkarılmasını engeller.
-
+/// halihazırda yolda olan sevkiyatın tekrar yola çıkarılmasını engeller (SOLID: SRP &amp; OCP).
+/// </summary>
 /// <remarks>
 /// DESEN: State (ConcreteState)
 /// NEDEN: Yolda durumundan yalnızca TeslimEdildi geçişine izin vererek geçersiz tekrar yola çıkışı engeller.

@@ -6,9 +6,9 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Services;
 
-
+/// <summary>
 /// Facade ve OperasyonSorguServisi arasında paylaşılan DTO dönüştürme ve grup toplamı yardımcıları.
-
+/// </summary>
 /// <remarks>
 /// DESEN: Facade / Sorgu Servisi (Ortak DTO Haritalayıcı Yardımcı)
 /// NEDEN: Depo bazlı grup toplamı ve DTO dönüştürme kurallarının Facade ile sorgu servisinde kopyalanmasını önler.
