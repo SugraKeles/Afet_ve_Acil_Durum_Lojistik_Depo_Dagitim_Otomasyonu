@@ -9,6 +9,12 @@ namespace AfetLojistik.BLL.Services;
 /// <summary>
 /// Facade ve OperasyonSorguServisi arasında paylaşılan DTO dönüştürme ve grup toplamı yardımcıları.
 /// </summary>
+/// <remarks>
+/// DESEN: Facade / Sorgu Servisi (Ortak DTO Haritalayıcı Yardımcı)
+/// NEDEN: Depo bazlı grup toplamı ve DTO dönüştürme kurallarının Facade ile sorgu servisinde kopyalanmasını önler.
+/// KULLANIM YERİ: SevkiyatOperasyonFacade; OperasyonSorguServisi.
+/// İLKE: DRY, SRP.
+/// </remarks>
 internal static class OperasyonDtoHaritalayici
 {
     internal static Dictionary<(int DepoId, int MalzemeId), int> GrupToplamlariOlustur(

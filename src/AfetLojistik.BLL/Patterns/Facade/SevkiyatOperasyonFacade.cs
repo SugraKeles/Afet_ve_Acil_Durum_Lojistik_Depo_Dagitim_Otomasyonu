@@ -19,6 +19,12 @@ namespace AfetLojistik.BLL.Patterns.Facade;
 /// alt sistemlerini komut tarafında (yazma işlemleri) tek giriş kapısı arkasında koordine eder.
 /// Salt okuma sorguları OperasyonSorguServisi'ndedir (SRP).
 /// </summary>
+/// <remarks>
+/// DESEN: Facade (Komut Tarafı)
+/// NEDEN: Controller katmanını alt sistem desenlerinin (Strategy, Builder, State, Chain, Observer, Adapter) karmaşıklığından izole eder.
+/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: ISevkiyatOperasyonFacade); StokController.Post; TaleplerController.Post, DurumGuncelle; SevkiyatlarController.Post, DurumGuncelle; VeriAktarimController.Post; Facade test sınıfları.
+/// İLKE: SRP, DIP (komut ve sorgu ayrılmıştır).
+/// </remarks>
 public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
 {
     private readonly AfetLojistikDbContext _db;
@@ -37,7 +43,9 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
         _builder = builder;
         _stokIzleyici = stokIzleyici;
         _uyariGozlemcisi = uyariGozlemcisi;
+        // [Observer] Komutlar sırasında oluşan stok uyarıları için gözlemci abone edilir.
         _stokIzleyici.AboneEkle(_uyariGozlemcisi);
+        // [Chain of Responsibility] Talep onay zinciri tek merkezden kurulur.
         _onayZinciri = TalepOnayZinciriFabrikasi.Olustur();
     }
 
@@ -82,6 +90,7 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
                 $"Yetersiz stok: '{malzeme.MalzemeAdi}' için {depo.DepoAdi} deposunda gereken {talep.IstenenMiktar} koli yok, mevcut {toplamMevcut} koli.");
         }
 
+        // [Strategy] Kategoriye göre FEFO/FIFO/AcilOncelik seçilir.
         var strateji = StokCikisStrategySecici.StratejiGetir(malzeme.Kategori);
         var secilenPartiler = strateji.CikisPartileriniSec(adayPartiler, talep.IstenenMiktar, talep.AciliyetSeviyesi);
 
@@ -333,6 +342,7 @@ public class SevkiyatOperasyonFacade : ISevkiyatOperasyonFacade
 
     public VeriAktarimSonucDto HariciVeriIceAktar(VeriAktarimIstekDto istek)
     {
+        // [Adapter] Kaynak kurum formatına göre AFAD/Kızılay/Belediye adaptörü seçilir.
         var adapter = VeriAktarimAdapterSecici.AdapterGetir(istek.KaynakFormat);
         var cozumleyici = new VeriReferansCozumleyici(_db);
 

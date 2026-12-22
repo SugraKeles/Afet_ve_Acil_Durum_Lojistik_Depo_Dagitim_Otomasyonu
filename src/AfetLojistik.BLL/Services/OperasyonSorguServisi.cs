@@ -14,6 +14,12 @@ namespace AfetLojistik.BLL.Services;
 /// Dashboard, stok/talep/sevkiyat listeleri ve strateji önizleme gibi salt okuma sorgularını yürütür.
 /// Yazma/komut işlemleri SevkiyatOperasyonFacade'dedir (SRP).
 /// </summary>
+/// <remarks>
+/// DESEN: Facade (Sorgu Tarafı / CQRS-benzeri ayrım)
+/// NEDEN: Salt okuma sorgularını komut koordinasyonundan ayırarak Facade sınıfının sorumluluk yükünü azaltır.
+/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: IOperasyonSorguServisi); DashboardController.Get; StokController.Get, StratejiOnizle; TaleplerController.Get; SevkiyatlarController.Get; OperasyonSorguServisiTests; StokKritikTests.
+/// İLKE: SRP, ISP (yalnızca okuma gereksinimi olan DashboardController yazma bağımlılığı almaz).
+/// </remarks>
 public class OperasyonSorguServisi : IOperasyonSorguServisi
 {
     private static readonly object _uyariTaramaKilidi = new();
@@ -146,6 +152,7 @@ public class OperasyonSorguServisi : IOperasyonSorguServisi
             .ToList();
         var grupToplamlari = OperasyonDtoHaritalayici.GrupToplamlariOlustur(ilgiliPartiler);
 
+        // [Strategy] Kategoriye göre önizleme stratejisi seçilir.
         var strateji = StokCikisStrategySecici.StratejiGetir(kategori);
         var secilenler = strateji.CikisPartileriniSec(ilgiliPartiler, miktar, aciliyet);
 
@@ -197,6 +204,7 @@ public class OperasyonSorguServisi : IOperasyonSorguServisi
                     _stokIzleyici.SktKontrolEt(parti, malzeme);
             }
 
+            // [Observer] Her (depo, malzeme) grubu için toplam kritik stok kontrolü yayınlanır.
             foreach (var grup in partiler.GroupBy(p => (p.DepoId, p.MalzemeId)))
             {
                 if (!malzemeler.TryGetValue(grup.Key.MalzemeId, out var malzeme))

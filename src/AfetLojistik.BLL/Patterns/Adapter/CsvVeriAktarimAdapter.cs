@@ -8,6 +8,12 @@ namespace AfetLojistik.BLL.Patterns.Adapter;
 /// Adapter Deseni (Belediye / Konumsal CSV Adaptörü): Virgül veya noktalı virgül ayraçlı,
 /// konumsal kolon düzenindeki CSV verilerini StokPartisi ve YardimTalebi modellerine uyarlar.
 /// </summary>
+/// <remarks>
+/// DESEN: Adapter (ConcreteAdapter - Belediye CSV) + Template Method (ConcreteClass)
+/// NEDEN: Konumsal kolon sırasındaki Belediye CSV şemasını sistem modellerine uyarlar.
+/// KULLANIM YERİ: VeriAktarimAdapterSecici.AdapterGetir; VeriAktarimAdapterTests.
+/// İLKE: SRP, OCP.
+/// </remarks>
 public class CsvVeriAktarimAdapter : VeriAktarimAdapterTabani
 {
     private static readonly string[] StokKolonlari =

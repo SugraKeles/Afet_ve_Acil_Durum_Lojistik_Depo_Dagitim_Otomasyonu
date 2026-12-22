@@ -8,6 +8,12 @@ namespace AfetLojistik.BLL.Patterns.Builder;
 /// Builder Deseni: Gönderici depo, hedef bölge, araç bilgileri, soğuk zincir ve malzeme kalemlerinden
 /// oluşan SevkiyatPaketi nesnesini adım adım inşa eder (SOLID: SRP).
 /// </summary>
+/// <remarks>
+/// DESEN: Builder (ConcreteBuilder)
+/// NEDEN: Çok alanlı ve kapasite doğrulamalı SevkiyatPaketi nesnesinin kurucu parametre yığını olmadan adım adım oluşturulmasını sağlar.
+/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: ISevkiyatPaketiBuilder); SevkiyatOperasyonFacade.SevkiyatOlustur; tüm Facade test sınıfları.
+/// İLKE: SRP (paket inşası ve araç hacim doğrulaması iş akışından ayrılır).
+/// </remarks>
 public class SevkiyatPaketiBuilder : ISevkiyatPaketiBuilder
 {
     private SevkiyatPaketi _paket = new();
@@ -67,6 +73,7 @@ public class SevkiyatPaketiBuilder : ISevkiyatPaketiBuilder
         _paket.Sevkiyat.Durum = SevkiyatDurumu.Hazirlaniyor;
         _paket.Sevkiyat.OlusturmaTarihi = DateTime.Now;
 
+        // [Builder] Araç hacim kapasitesi doğrulanıp paket tamamlandıktan sonra iç durum sıfırlanır.
         var tamamlanan = _paket;
         _paket = new SevkiyatPaketi();
         return tamamlanan;

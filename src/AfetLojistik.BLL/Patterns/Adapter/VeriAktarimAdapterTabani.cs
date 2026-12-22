@@ -10,6 +10,12 @@ namespace AfetLojistik.BLL.Patterns.Adapter;
 /// Adapter + Template Method Tabanı: Ortak okuma, dönüştürme, satır bazlı hata yakalama ve doğrulama
 /// adımlarını tek merkezde toplar; biçim ayrıştırma ve şema eşleme adımlarını alt sınıflara bırakır.
 /// </summary>
+/// <remarks>
+/// DESEN: Adapter + Template Method (AbstractClass)
+/// NEDEN: Tüm dış kurum adaptörlerinde ortak olan oku-ayrıştır-eşle-doğrula-topla akışını ve satır hata yönetimini tek tabanda tanımlar.
+/// KULLANIM YERİ: JsonVeriAktarimAdapter, CsvVeriAktarimAdapter, KizilayCsvVeriAktarimAdapter (kalıtım).
+/// İLKE: OCP, DRY (ortak doğrulamalar ve akış tekrarlanmaz).
+/// </remarks>
 public abstract class VeriAktarimAdapterTabani : IVeriAktarimAdapter
 {
     private static readonly string[] TarihBicimleri = ["yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy"];
@@ -24,6 +30,7 @@ public abstract class VeriAktarimAdapterTabani : IVeriAktarimAdapter
         string kaynak,
         IVeriReferansCozumleyici? cozumleyici = null)
     {
+        // [Template Method] Ortak akış: oku -> ayrıştır -> her satırı eşle/doğrula -> hataları topla.
         string icerik = IcerikOku(kaynak);
         var kayitlar = new List<AktarimKaydi<StokPartisi>>();
         var hatalar = new List<AktarimSatirHatasi>();

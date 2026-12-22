@@ -8,6 +8,12 @@ namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 /// Chain of Responsibility Deseni (Temel Halka): Halkalar arasındaki zincir bağlantısını,
 /// yetkili makam belirleme şablonunu ve opsiyonel iz kaydını yönetir (SOLID: OCP &amp; SRP).
 /// </summary>
+/// <remarks>
+/// DESEN: Chain of Responsibility (Abstract Handler) + Template Method (küçük şablon akışı)
+/// NEDEN: Tüm onay halkalarının devir, iz kaydı ve sonraki halkaya yönlendirme akışını tek tabanda toplar.
+/// KULLANIM YERİ: SahaSorumlusuHandler, DepoMuduruHandler, AfetKoordinatoruHandler (kalıtım).
+/// İLKE: OCP, SRP, DRY.
+/// </remarks>
 public abstract class TalepOnayHandlerBase : ITalepOnayHandler
 {
     protected ITalepOnayHandler? _nextHandler;
@@ -35,6 +41,7 @@ public abstract class TalepOnayHandlerBase : ITalepOnayHandler
             return Rol;
         }
 
+        // [Chain of Responsibility] Bu halka yetkili değilse talep bir sonraki halkaya devredilir.
         iz?.Add(new ZincirAdimi(Rol, "Devretti", gerekce));
         return _nextHandler.YetkiliMakamiBelirle(talep, iz);
     }

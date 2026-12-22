@@ -8,6 +8,12 @@ namespace AfetLojistik.BLL.Interfaces;
 /// Facade Deseni: Komut (yazma/koordinasyon) işlemlerini tek giriş kapısı arkasında toplar.
 /// Salt okuma sorguları IOperasyonSorguServisi sözleşmesindedir (SOLID: SRP &amp; DIP).
 /// </summary>
+/// <remarks>
+/// DESEN: Facade (Komut Tarafı Sözleşmesi)
+/// NEDEN: API Controller'larının yalnızca yazma operasyonlarına bağımlı kalmasını sağlar.
+/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI); StokController; TaleplerController; SevkiyatlarController; VeriAktarimController; OperasyonSorguServisiTests.
+/// İLKE: DIP, SRP, ISP.
+/// </remarks>
 public interface ISevkiyatOperasyonFacade
 {
     SevkiyatPaketi SevkiyatOlustur(
