@@ -1,14 +1,14 @@
 namespace AfetLojistik.BLL.Patterns.Singleton;
 
-/// <summary>
+
 /// Singleton Deseni: Uygulama genelindeki depo kapasite limiti ve SKT uyarı eşiği gibi ortak yapılandırmaları
-/// thread-safe biçimde tek bir örnekte tutarak tutarsız ayar kopyaları oluşmasını önler (SOLID: SRP).
-/// </summary>
+/// thread-safe biçimde tek bir örnekte tutarak tutarsız ayar kopyaları oluşmasını önler.
+
 /// <remarks>
-/// DESEN: Singleton (Tekil Örnek)
+/// DESEN: Singleton
 /// NEDEN: Depo kapasite limiti ve SKT eşiği gibi uygulama geneli sabitlerin farklı modüllerde tutarsız kopyalarının oluşmasını önler.
 /// KULLANIM YERİ: SistemDurumController.GetSaglik; StokIzleyici.SktKontrolEt; OperasyonSorguServisi.DashboardGetir; OperasyonDtoHaritalayici.PartiDetayOlustur; TasarimDesenleriTests.
-/// İLKE: SRP (yapılandırma tek merkezde tutulur).
+/// İLKE: SRP ile yapılandırma tek merkezde tutulur.
 /// </remarks>
 public sealed class DepoKonfigurasyon
 {

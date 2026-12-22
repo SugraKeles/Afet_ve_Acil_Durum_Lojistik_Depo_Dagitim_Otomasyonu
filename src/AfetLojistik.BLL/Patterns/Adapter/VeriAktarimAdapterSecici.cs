@@ -2,14 +2,14 @@ using AfetLojistik.BLL.Interfaces;
 
 namespace AfetLojistik.BLL.Patterns.Adapter;
 
-/// <summary>
+
 /// Kaynak format bilgisine göre uygun dış veri aktarım adaptörünü seçer.
-/// </summary>
+
 /// <remarks>
 /// DESEN: Adapter (Simple Factory / Seçici)
 /// NEDEN: Kaynak kurum/format metnine göre doğru adaptör örneğini tek merkezde seçer.
 /// KULLANIM YERİ: SevkiyatOperasyonFacade.HariciVeriIceAktar; VeriAktarimAdapterTests.
-/// İLKE: DIP (çağıran kod IVeriAktarimAdapter arayüzüne bağımlıdır).
+/// İLKE: DIP ile çağıran kod IVeriAktarimAdapter arayüzüne bağımlıdır.
 /// </remarks>
 public static class VeriAktarimAdapterSecici
 {

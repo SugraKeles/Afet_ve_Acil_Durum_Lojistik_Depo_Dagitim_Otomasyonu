@@ -3,10 +3,10 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.State;
 
-/// <summary>
+
 /// State Deseni (Teslim Edildi Durumu): Nihai durumu temsil eder ve teslim edilmiş bir
-/// sevkiyatın tekrar yola çıkmasını veya yeniden teslim edilmesini engeller (SOLID: SRP).
-/// </summary>
+/// sevkiyatın tekrar yola çıkmasını veya yeniden teslim edilmesini engeller.
+
 /// <remarks>
 /// DESEN: State (ConcreteState - Nihai Durum)
 /// NEDEN: Teslim edilmiş sevkiyatın geriye dönük değiştirilmesini durum nesnesi içinde engeller.

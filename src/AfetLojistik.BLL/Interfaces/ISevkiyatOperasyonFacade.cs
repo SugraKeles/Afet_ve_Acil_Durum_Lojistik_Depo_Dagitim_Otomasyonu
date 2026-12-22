@@ -4,10 +4,10 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Interfaces;
 
-/// <summary>
+
 /// Facade Deseni: Komut (yazma/koordinasyon) işlemlerini tek giriş kapısı arkasında toplar.
-/// Salt okuma sorguları IOperasyonSorguServisi sözleşmesindedir (SOLID: SRP &amp; DIP).
-/// </summary>
+/// Salt okuma sorguları IOperasyonSorguServisi sözleşmesindedir.
+
 /// <remarks>
 /// DESEN: Facade (Komut Tarafı Sözleşmesi)
 /// NEDEN: API Controller'larının yalnızca yazma operasyonlarına bağımlı kalmasını sağlar.

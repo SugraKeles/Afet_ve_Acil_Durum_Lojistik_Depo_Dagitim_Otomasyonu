@@ -6,9 +6,9 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AfetLojistik.BLL.Services;
 
-/// <summary>
+
 /// Kullanıcı adı ve şifre doğrulamasını veritabanı ve SifreHasher üzerinden gerçekleştiren servis.
-/// </summary>
+
 public class KimlikDogrulamaServisi : IKimlikDogrulamaServisi
 {
     private readonly AfetLojistikDbContext _db;

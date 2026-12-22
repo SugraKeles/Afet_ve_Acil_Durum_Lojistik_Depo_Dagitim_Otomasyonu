@@ -3,10 +3,10 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 
-/// <summary>
-/// Chain of Responsibility Deseni (1. Halka): 0–50 koli arası kritik tıbbi olmayan taleplerde yetkilidir;
-/// eşik aşılırsa veya kritik tıbbi talep ise Depo Müdürü halkasına devreder (SOLID: SRP).
-/// </summary>
+
+/// Chain of Responsibility Deseni 1. Halka: 0–50 koli arası kritik tıbbi olmayan taleplerde yetkilidir;
+/// eşik aşılırsa veya kritik tıbbi talep ise Depo Müdürü halkasına devreder.
+
 /// <remarks>
 /// DESEN: Chain of Responsibility (ConcreteHandler - 1. Halka)
 /// NEDEN: Küçük ve kritik tıbbi olmayan talepler için yetkili makamın Saha Sorumlusu olduğunu belirler.

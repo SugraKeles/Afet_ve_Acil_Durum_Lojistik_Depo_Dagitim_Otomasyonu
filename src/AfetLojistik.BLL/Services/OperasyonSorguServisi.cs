@@ -10,15 +10,15 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Services;
 
-/// <summary>
+
 /// Dashboard, stok/talep/sevkiyat listeleri ve strateji önizleme gibi salt okuma sorgularını yürütür.
-/// Yazma/komut işlemleri SevkiyatOperasyonFacade'dedir (SRP).
-/// </summary>
+/// Yazma/komut işlemleri SevkiyatOperasyonFacade'dedir.
+
 /// <remarks>
 /// DESEN: Facade (Sorgu Tarafı / CQRS-benzeri ayrım)
 /// NEDEN: Salt okuma sorgularını komut koordinasyonundan ayırarak Facade sınıfının sorumluluk yükünü azaltır.
 /// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: IOperasyonSorguServisi); DashboardController.Get; StokController.Get, StratejiOnizle; TaleplerController.Get; SevkiyatlarController.Get; OperasyonSorguServisiTests; StokKritikTests.
-/// İLKE: SRP, ISP (yalnızca okuma gereksinimi olan DashboardController yazma bağımlılığı almaz).
+/// İLKE: SRP, ISP ile yalnızca okuma gereksinimi olan DashboardController yazma bağımlılığı almaz.
 /// </remarks>
 public class OperasyonSorguServisi : IOperasyonSorguServisi
 {
