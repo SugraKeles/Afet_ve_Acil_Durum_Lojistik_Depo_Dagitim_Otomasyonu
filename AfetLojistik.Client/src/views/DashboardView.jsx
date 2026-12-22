@@ -11,10 +11,10 @@ const KPI_IKONLARI = {
 };
 
 const KPI_RENK_SINIFLARI = {
-  blue: 'border-l-blue-500 text-blue-400',
-  red: 'border-l-red-500 text-red-400',
-  orange: 'border-l-orange-500 text-orange-400',
-  emerald: 'border-l-emerald-500 text-emerald-400'
+  'toplam-stok': 'border-l-blue-500 text-blue-400',
+  'kritik-urun': 'border-l-red-500 text-red-400',
+  'skt-yakin': 'border-l-orange-500 text-orange-400',
+  'aktif-sevkiyat': 'border-l-emerald-500 text-emerald-400'
 };
 
 function saatFormatla(tarih) {
@@ -84,7 +84,7 @@ export default function DashboardView({ onBilgiGoster }) {
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
         {kpis.map((kpi) => {
           const Ikon = KPI_IKONLARI[kpi.id] || Package;
-          const renkSinifi = KPI_RENK_SINIFLARI[kpi.renk] || KPI_RENK_SINIFLARI.blue;
+          const renkSinifi = KPI_RENK_SINIFLARI[kpi.id] || KPI_RENK_SINIFLARI['toplam-stok'];
           return (
             <div
               key={kpi.id}

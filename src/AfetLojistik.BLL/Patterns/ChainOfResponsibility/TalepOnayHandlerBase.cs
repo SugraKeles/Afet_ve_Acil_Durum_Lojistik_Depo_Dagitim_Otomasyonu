@@ -16,7 +16,16 @@ namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 /// </remarks>
 public abstract class TalepOnayHandlerBase : ITalepOnayHandler
 {
-    protected ITalepOnayHandler? _nextHandler;
+    // Onay eşikleri (koli). Bütün halkalar aynı tanımı kullanır.
+    protected const int SahaSorumlusuKoliSiniri = 50;
+    protected const int DepoMuduruKoliSiniri = 250;
+
+    private ITalepOnayHandler? _nextHandler;
+
+    /// <summary>Kritik aciliyetteki tıbbi talepler alt kademelerde onaylanamaz.</summary>
+    protected static bool KritikTibbiMi(YardimTalebi talep) =>
+        talep.MalzemeKategorisi == MalzemeKategorisi.Tibbi
+        && talep.AciliyetSeviyesi == AciliyetSeviyesi.Kritik;
 
     protected abstract KullaniciRolu Rol { get; }
     protected abstract bool YetkiliMi(YardimTalebi talep, out string gerekce);

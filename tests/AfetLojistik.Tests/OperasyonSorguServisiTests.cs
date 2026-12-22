@@ -31,7 +31,8 @@ public class OperasyonSorguServisiTests : IDisposable
 
         _stokIzleyici = new StokIzleyici();
         _gozlemci = new KritikUyariGozlemcisi();
-        _sorgu = new OperasyonSorguServisi(_db, _stokIzleyici, _gozlemci);
+        _stokIzleyici.AboneEkle(_gozlemci);
+        _sorgu = TestKurulumu.Sorgu(_db, _stokIzleyici, _gozlemci);
     }
 
     public void Dispose()

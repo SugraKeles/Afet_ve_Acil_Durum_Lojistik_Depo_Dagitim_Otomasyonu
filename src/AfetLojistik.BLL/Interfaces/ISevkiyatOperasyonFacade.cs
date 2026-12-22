@@ -24,9 +24,6 @@ public interface ISevkiyatOperasyonFacade
         double aracKapasiteM3,
         bool sogukZincirGerekli);
 
-    void StokGirisYap(StokPartisi parti);
-    OnayDurumu TalepDegerlendir(YardimTalebi talep);
-    void SevkiyatDurumIlerlet(Sevkiyat sevkiyat, SevkiyatDurumu hedefDurum);
     StokPartisiDetayDto YeniStokPartisiEkle(StokGirisIstekDto istek);
     TalepDetayDto TalepOlustur(TalepOlusturIstekDto istek);
     TalepDetayDto TalepDurumGuncelle(

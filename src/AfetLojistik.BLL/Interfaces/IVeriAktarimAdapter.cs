@@ -4,24 +4,21 @@ using AfetLojistik.Entities.Models;
 namespace AfetLojistik.BLL.Interfaces;
 
 /// <summary>
-/// Adapter Deseni: Dış kurumlardan gelen CSV/JSON dosyalarını sistem modellerine dönüştüren adaptör sözleşmesi.
+/// Adapter Deseni: Dış kurumlardan gelen CSV/JSON içeriğini sistem modellerine dönüştüren adaptör sözleşmesi.
 /// </summary>
 /// <remarks>
 /// DESEN: Adapter (Target Arayüzü)
 /// NEDEN: Farklı dış kurum şemalarını (AFAD, Belediye, Kızılay) çağıran koda tek arayüz üzerinden sunar.
-/// KULLANIM YERİ: VeriAktarimAdapterTabani; VeriAktarimAdapterSecici.
+/// KULLANIM YERİ: VeriAktarimAdapterTabani; VeriAktarimAdapterSecici; VeriAktarimServisi.
 /// İLKE: DIP, OCP.
 /// </remarks>
 public interface IVeriAktarimAdapter
 {
-    List<StokPartisi> VeriIceAktar(string dosyaYolu);
-    List<YardimTalebi> TalepVerisiIceAktar(string dosyaYolu);
-
     AktarimSonucu<StokPartisi> StokPartileriniDonustur(
-        string kaynak,
+        string icerik,
         IVeriReferansCozumleyici? cozumleyici = null);
 
     AktarimSonucu<YardimTalebi> TalepleriDonustur(
-        string kaynak,
+        string icerik,
         IVeriReferansCozumleyici? cozumleyici = null);
 }

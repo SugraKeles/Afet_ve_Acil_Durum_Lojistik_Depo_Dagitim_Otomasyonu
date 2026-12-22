@@ -10,23 +10,21 @@ namespace AfetLojistik.BLL.Patterns.Adapter;
 /// </summary>
 /// <remarks>
 /// DESEN: Adapter (ConcreteAdapter - Belediye CSV) + Template Method (ConcreteClass)
+/// ADAPTEE: BelediyeCsvOkuyucu (bileşimle tutulur).
 /// NEDEN: Konumsal kolon sırasındaki Belediye CSV şemasını sistem modellerine uyarlar.
 /// KULLANIM YERİ: VeriAktarimAdapterSecici.AdapterGetir; VeriAktarimAdapterTests.
 /// İLKE: SRP, OCP.
 /// </remarks>
 public class CsvVeriAktarimAdapter : VeriAktarimAdapterTabani
 {
-    private static readonly string[] StokKolonlari =
-        ["depoId", "malzemeId", "miktar", "rafKodu", "sonKullanmaTarihi"];
-
-    private static readonly string[] TalepKolonlari =
-        ["bolge", "malzemeId", "istenenMiktar", "aciliyetSeviyesi"];
+    // [Adapter] Adaptee: Belediyenin konumsal CSV biçimini okuyan sınıf (bileşim / object adapter).
+    private readonly BelediyeCsvOkuyucu _okuyucu = new();
 
     protected override IEnumerable<HamKayit> StokKayitlariniAyristir(string icerik) =>
-        KonumsalSatirlariAyristir(icerik, StokKolonlari);
+        _okuyucu.StokSatirlariniOku(icerik);
 
     protected override IEnumerable<HamKayit> TalepKayitlariniAyristir(string icerik) =>
-        KonumsalSatirlariAyristir(icerik, TalepKolonlari);
+        _okuyucu.TalepSatirlariniOku(icerik);
 
     protected override StokPartisi StokPartisiEsle(HamKayit kayit, IVeriReferansCozumleyici? cozumleyici)
     {
@@ -71,29 +69,5 @@ public class CsvVeriAktarimAdapter : VeriAktarimAdapterTabani
             OnayDurumu = OnayDurumu.Bekliyor,
             TalepTarihi = DateTime.Today
         };
-    }
-
-    private static IEnumerable<HamKayit> KonumsalSatirlariAyristir(string icerik, string[] kolonAdlari)
-    {
-        foreach (var (satirNo, hamSatir) in NumaraliSatirlariGetir(icerik))
-        {
-            char ayrac = hamSatir.Contains(';') ? ';' : ',';
-            string[] parcalar = hamSatir.Split(ayrac, StringSplitOptions.TrimEntries);
-
-            if (parcalar.Length > 0 &&
-                (parcalar[0].StartsWith("Depo", StringComparison.OrdinalIgnoreCase) ||
-                 parcalar[0].StartsWith("Bolge", StringComparison.OrdinalIgnoreCase)))
-            {
-                continue;
-            }
-
-            var alanlar = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-            for (int i = 0; i < kolonAdlari.Length; i++)
-            {
-                alanlar[kolonAdlari[i]] = i < parcalar.Length ? parcalar[i] : null;
-            }
-
-            yield return new HamKayit(satirNo, hamSatir.Trim(), alanlar);
-        }
     }
 }

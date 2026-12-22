@@ -7,12 +7,12 @@ using AfetLojistik.Entities.Models;
 namespace AfetLojistik.BLL.Services;
 
 /// <summary>
-/// Facade ve OperasyonSorguServisi arasında paylaşılan DTO dönüştürme ve grup toplamı yardımcıları.
+/// Komut servisleri ve OperasyonSorguServisi arasında paylaşılan DTO dönüştürme ve grup toplamı yardımcıları.
 /// </summary>
 /// <remarks>
-/// DESEN: Facade / Sorgu Servisi (Ortak DTO Haritalayıcı Yardımcı)
-/// NEDEN: Depo bazlı grup toplamı ve DTO dönüştürme kurallarının Facade ile sorgu servisinde kopyalanmasını önler.
-/// KULLANIM YERİ: SevkiyatOperasyonFacade; OperasyonSorguServisi.
+/// DESEN: Ortak DTO Haritalayıcı (yardımcı sınıf)
+/// NEDEN: Depo bazlı grup toplamı ve DTO dönüştürme kurallarının komut ve sorgu tarafında kopyalanmasını önler.
+/// KULLANIM YERİ: StokKomutServisi; TalepKomutServisi; SevkiyatKomutServisi; OperasyonSorguServisi.
 /// İLKE: DRY, SRP.
 /// </remarks>
 internal static class OperasyonDtoHaritalayici
@@ -49,7 +49,7 @@ internal static class OperasyonDtoHaritalayici
             malzeme?.Kategori.ToString() ?? "-",
             p.Miktar,
             malzeme?.BirimHacim ?? 0.1,
-            malzeme?.KritikEsik ?? 50,
+            malzeme?.KritikEsik ?? DepoKonfigurasyon.Instance.VarsayilanKritikStokEsigi,
             p.RafKodu,
             p.GirisTarihi,
             p.SonKullanmaTarihi,

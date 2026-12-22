@@ -13,13 +13,13 @@ const ORNEK_AFAD_TALEP_JSON = `[
 
 const ORNEK_CSV = `DepoId,MalzemeId,Miktar,RafKodu,SonKullanmaTarihi
 1,5,120,KZL-12,
-2,1,60,KZL-03,2026-12-22`;
+2,1,60,KZL-03,2027-12-22`;
 
 const ORNEK_BELEDIYE_TALEP_CSV = `Bolge,MalzemeId,IstenenMiktar,AciliyetSeviyesi
 Gaziantep / İslahiye,4,180,Yuksek`;
 
 const ORNEK_KIZILAY_STOK_CSV = `Depo;Barkod;Adet;Raf;SKT
-Adana;8690005566003;60;KZL-03;22.12.2026
+Adana;8690005566003;60;KZL-03;22.12.2027
 Ankara;8690004455006;100;KZL-07;
 Ankara;0000000000000;25;KZL-09;01.03.2027`;
 

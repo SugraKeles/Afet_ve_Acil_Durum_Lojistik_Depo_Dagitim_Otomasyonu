@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AfetLojistik.BLL.Interfaces;
 using AfetLojistik.Entities.Enums;
 using AfetLojistik.Entities.Models;
@@ -11,17 +10,21 @@ namespace AfetLojistik.BLL.Patterns.Adapter;
 /// </summary>
 /// <remarks>
 /// DESEN: Adapter (ConcreteAdapter - AFAD JSON) + Template Method (ConcreteClass)
+/// ADAPTEE: AfadJsonOkuyucu (bileşimle tutulur).
 /// NEDEN: AFAD JSON dizi şemasını sistemin StokPartisi ve YardimTalebi modellerine uyarlar.
 /// KULLANIM YERİ: VeriAktarimAdapterSecici.AdapterGetir; TasarimDesenleriTests; VeriAktarimAdapterTests.
 /// İLKE: SRP, OCP.
 /// </remarks>
 public class JsonVeriAktarimAdapter : VeriAktarimAdapterTabani
 {
+    // [Adapter] Adaptee: AFAD'ın JSON biçimini okuyan sınıf (bileşim / object adapter).
+    private readonly AfadJsonOkuyucu _okuyucu = new();
+
     protected override IEnumerable<HamKayit> StokKayitlariniAyristir(string icerik) =>
-        JsonDizisiniAyristir(icerik);
+        _okuyucu.KayitlariOku(icerik);
 
     protected override IEnumerable<HamKayit> TalepKayitlariniAyristir(string icerik) =>
-        JsonDizisiniAyristir(icerik);
+        _okuyucu.KayitlariOku(icerik);
 
     protected override StokPartisi StokPartisiEsle(HamKayit kayit, IVeriReferansCozumleyici? cozumleyici)
     {
@@ -72,39 +75,5 @@ public class JsonVeriAktarimAdapter : VeriAktarimAdapterTabani
             OnayDurumu = OnayDurumu.Bekliyor,
             TalepTarihi = DateTime.Today
         };
-    }
-
-    private static List<HamKayit> JsonDizisiniAyristir(string icerik)
-    {
-        using var doc = JsonDocument.Parse(icerik);
-        if (doc.RootElement.ValueKind != JsonValueKind.Array)
-            throw new InvalidOperationException("AFAD JSON kökü bir dizi olmalıdır.");
-
-        var sonuc = new List<HamKayit>();
-        int sira = 0;
-
-        foreach (var eleman in doc.RootElement.EnumerateArray())
-        {
-            sira++;
-            var alanlar = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-
-            if (eleman.ValueKind == JsonValueKind.Object)
-            {
-                foreach (var ozellik in eleman.EnumerateObject())
-                {
-                    string? deger = ozellik.Value.ValueKind switch
-                    {
-                        JsonValueKind.Null or JsonValueKind.Undefined => null,
-                        JsonValueKind.String => ozellik.Value.GetString(),
-                        _ => ozellik.Value.GetRawText()
-                    };
-                    alanlar[ozellik.Name] = deger;
-                }
-            }
-
-            sonuc.Add(new HamKayit(sira, eleman.GetRawText(), alanlar));
-        }
-
-        return sonuc;
     }
 }

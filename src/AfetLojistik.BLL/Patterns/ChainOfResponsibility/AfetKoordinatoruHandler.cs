@@ -19,13 +19,12 @@ public class AfetKoordinatoruHandler : TalepOnayHandlerBase
 
     protected override bool YetkiliMi(YardimTalebi talep, out string gerekce)
     {
-        bool kritikTibbiMi = talep.MalzemeKategorisi == MalzemeKategorisi.Tibbi
-                             && talep.AciliyetSeviyesi == AciliyetSeviyesi.Kritik;
+        bool kritikTibbiMi = KritikTibbiMi(talep);
 
         gerekce = kritikTibbiMi
-            ? "251+ koli veya kritik tıbbi: nihai makam"
-            : talep.IstenenMiktar > 250
-                ? $"{talep.IstenenMiktar} koli (251+): nihai makam"
+            ? $"{DepoMuduruKoliSiniri + 1}+ koli veya kritik tıbbi: nihai makam"
+            : talep.IstenenMiktar > DepoMuduruKoliSiniri
+                ? $"{talep.IstenenMiktar} koli ({DepoMuduruKoliSiniri + 1}+): nihai makam"
                 : "Nihai makam";
         return true;
     }

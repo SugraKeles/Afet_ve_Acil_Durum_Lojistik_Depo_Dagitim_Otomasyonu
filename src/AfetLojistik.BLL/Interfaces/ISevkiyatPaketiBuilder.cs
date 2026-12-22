@@ -7,8 +7,8 @@ namespace AfetLojistik.BLL.Interfaces;
 /// </summary>
 /// <remarks>
 /// DESEN: Builder (Builder Arayüzü)
-/// NEDEN: SevkiyatPaketi üretim adımlarını Facade'den soyutlayarak fluent arayüz sağlar.
-/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI); SevkiyatPaketiBuilder; SevkiyatOperasyonFacade.
+/// NEDEN: SevkiyatPaketi üretim adımlarını sevkiyat akışından soyutlayarak fluent arayüz sağlar.
+/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI); SevkiyatPaketiBuilder; SevkiyatKomutServisi.
 /// İLKE: DIP, SRP.
 /// </remarks>
 public interface ISevkiyatPaketiBuilder
@@ -17,7 +17,6 @@ public interface ISevkiyatPaketiBuilder
     ISevkiyatPaketiBuilder SetHedefBolge(string hedefBolge);
     ISevkiyatPaketiBuilder SetArac(string aracPlaka, string aracTipi, double kapasiteM3);
     ISevkiyatPaketiBuilder SetSogukZincir(bool gerekli);
-    ISevkiyatPaketiBuilder AddMalzeme(StokPartisi parti, int miktar);
     ISevkiyatPaketiBuilder AddMalzeme(StokPartisi parti, int miktar, double birimHacim);
     SevkiyatPaketi Build();
 }

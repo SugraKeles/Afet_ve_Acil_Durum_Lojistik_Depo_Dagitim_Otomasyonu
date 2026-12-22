@@ -10,23 +10,21 @@ namespace AfetLojistik.BLL.Patterns.Adapter;
 /// </summary>
 /// <remarks>
 /// DESEN: Adapter (ConcreteAdapter - Türk Kızılay CSV) + Template Method (ConcreteClass)
+/// ADAPTEE: KizilayCsvOkuyucu (bileşimle tutulur).
 /// NEDEN: Başlık sırası serbest, barkod ve depo adı/şehir tabanlı Kızılay CSV şemasını sistem modellerine uyarlar.
 /// KULLANIM YERİ: VeriAktarimAdapterSecici.AdapterGetir; VeriAktarimAdapterTests.
 /// İLKE: SRP, OCP.
 /// </remarks>
 public class KizilayCsvVeriAktarimAdapter : VeriAktarimAdapterTabani
 {
-    private static readonly (string NormalAd, string GosterimAd)[] ZorunluStokKolonlari =
-        [("depo", "Depo"), ("barkod", "Barkod"), ("adet", "Adet")];
-
-    private static readonly (string NormalAd, string GosterimAd)[] ZorunluTalepKolonlari =
-        [("bolge", "Bolge"), ("barkod", "Barkod"), ("adet", "Adet")];
+    // [Adapter] Adaptee: Kızılay'ın başlıklı CSV biçimini okuyan sınıf (bileşim / object adapter).
+    private readonly KizilayCsvOkuyucu _okuyucu = new();
 
     protected override IEnumerable<HamKayit> StokKayitlariniAyristir(string icerik) =>
-        BaslikliSatirlariAyristir(icerik, ZorunluStokKolonlari);
+        _okuyucu.StokSatirlariniOku(icerik);
 
     protected override IEnumerable<HamKayit> TalepKayitlariniAyristir(string icerik) =>
-        BaslikliSatirlariAyristir(icerik, ZorunluTalepKolonlari);
+        _okuyucu.TalepSatirlariniOku(icerik);
 
     protected override StokPartisi StokPartisiEsle(HamKayit kayit, IVeriReferansCozumleyici? cozumleyici)
     {
@@ -91,52 +89,12 @@ public class KizilayCsvVeriAktarimAdapter : VeriAktarimAdapterTabani
         if (string.IsNullOrWhiteSpace(deger))
             return AciliyetSeviyesi.Normal;
 
-        return TurkceSadelestir(deger) switch
+        return MetinAraclari.TurkceSadelestir(deger) switch
         {
             "acil" or "kritik" => AciliyetSeviyesi.Kritik,
             "yuksek" => AciliyetSeviyesi.Yuksek,
             "rutin" or "normal" => AciliyetSeviyesi.Normal,
             _ => throw new VeriSatiriGecersizException($"Öncelik değeri geçersiz: '{deger}'")
         };
-    }
-
-    private static List<HamKayit> BaslikliSatirlariAyristir(
-        string icerik,
-        (string NormalAd, string GosterimAd)[] zorunluKolonlar)
-    {
-        var satirlar = NumaraliSatirlariGetir(icerik).ToList();
-        if (satirlar.Count == 0)
-            throw new InvalidOperationException("Kızılay CSV dosyası başlık satırı içermiyor.");
-
-        var (_, baslikSatiri) = satirlar[0];
-        char ayrac = baslikSatiri.Contains(';') ? ';' : ',';
-        string[] normalBasliklar = baslikSatiri
-            .Split(ayrac, StringSplitOptions.TrimEntries)
-            .Select(TurkceSadelestir)
-            .ToArray();
-
-        foreach (var (normalAd, gosterimAd) in zorunluKolonlar)
-        {
-            if (!normalBasliklar.Contains(normalAd, StringComparer.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"Kızılay CSV başlığında zorunlu kolon eksik: {gosterimAd}");
-        }
-
-        var kayitlar = new List<HamKayit>();
-        for (int i = 1; i < satirlar.Count; i++)
-        {
-            var (satirNo, hamSatir) = satirlar[i];
-            string[] degerler = hamSatir.Split(ayrac, StringSplitOptions.TrimEntries);
-
-            var alanlar = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
-            for (int c = 0; c < normalBasliklar.Length; c++)
-            {
-                if (!string.IsNullOrEmpty(normalBasliklar[c]))
-                    alanlar[normalBasliklar[c]] = c < degerler.Length ? degerler[c] : null;
-            }
-
-            kayitlar.Add(new HamKayit(satirNo, hamSatir.Trim(), alanlar));
-        }
-
-        return kayitlar;
     }
 }

@@ -10,7 +10,7 @@ namespace AfetLojistik.BLL.Patterns.State;
 /// <remarks>
 /// DESEN: State (Simple Factory / Çözümleyici)
 /// NEDEN: SevkiyatDurumu enum değerinden uygun somut durum nesnesini tek merkezde üretir.
-/// KULLANIM YERİ: SevkiyatOperasyonFacade.SevkiyatDurumIlerlet.
+/// KULLANIM YERİ: SevkiyatKomutServisi.SevkiyatDurumIlerlet.
 /// İLKE: DIP (çağıran kod ISevkiyatDurumState arayüzüne bağımlıdır).
 /// </remarks>
 public static class SevkiyatDurumStateFabrikasi

@@ -6,7 +6,7 @@ Bu doküman; **Afet ve Acil Durum Lojistik & Depo Dağıtım Otomasyonu** projes
 
 * **Proje Adı:** Afet ve Acil Durum Lojistik & Depo Dağıtım Otomasyonu
 * **Mimari Yaklaşım:** Ayrık (Decoupled) Backend + Frontend Mimarisi
-* **Backend:** C# (.NET 8.0), ASP.NET Core Web API (`AfetLojistik.API`), Entity Framework Core (SQL Server / SQLite), Swagger/OpenAPI
+* **Backend:** C# (.NET 8.0), ASP.NET Core Web API (`AfetLojistik.API`), Entity Framework Core (SQLite), Swagger/OpenAPI
 * **Frontend:** React + Vite (`AfetLojistik.Client`), Tailwind CSS, Lucide Icons
 * **Çözülen Problem:** Afet ve acil durum süreçlerinde yardım depolarına gelen bağış malzemelerinin stok takibini yapmak, gıda ve tıbbi ürünlerde son kullanma tarihi (SKT) kontrolünü sağlamak, saha yardım taleplerini yetki hiyerarşisine göre onaylamak ve araç kapasitesine göre öncelikli sevkiyat planlaması oluşturmak.
 
@@ -21,7 +21,7 @@ Bu doküman; **Afet ve Acil Durum Lojistik & Depo Dağıtım Otomasyonu** projes
 
 ### Backend (`AfetLojistik.sln`)
 1. **`AfetLojistik.Entities`:** Veritabanı tablolarına karşılık gelen saf varlık (POCO) sınıfları ve `enum` tanımları (`Kullanici`, `Depo`, `Malzeme`, `StokPartisi`, `YardimTalebi`, `Sevkiyat`, `SevkiyatPaketi`). Hiçbir katmana bağımlılığı yoktur.
-2. **`AfetLojistik.DAL`:** Veritabanı bağlantısı (EF Core), CRUD işlemleri ve Repository sınıfları. Yalnızca `Entities` katmanına referans verir.
+2. **`AfetLojistik.DAL`:** Veritabanı bağlantısı (EF Core `DbContext`), şifre hash'leme ve başlangıç verisi. Ayrı Repository katmanı yoktur; `DbContext` Repository ve Unit of Work görevini görür. Yalnızca `Entities` katmanına referans verir.
 3. **`AfetLojistik.BLL`:** Tüm iş kuralları, doğrulamalar ve 8 tasarım deseninin uygulandığı çekirdek katman. `Entities` ve `DAL` katmanlarına referans verir.
 4. **`AfetLojistik.API`:** ASP.NET Core Web API katmanı. **Kesin Kural:** `API` katmanı yalnızca `BLL` ve `Entities` katmanlarına referans verebilir; `DAL` katmanına asla doğrudan erişemez ve Controller sınıfları içerisinde SQL sorgusu veya karmaşık iş kuralı bulunmaz. React istemcisi (`localhost:5173` vb.) için CORS aktiftir.
 
@@ -33,10 +33,10 @@ Bu doküman; **Afet ve Acil Durum Lojistik & Depo Dağıtım Otomasyonu** projes
 ## 4. Kesinleşen 8 Tasarım Deseni (GoF Design Patterns)
 
 1. **Strategy (`IStokCikisStrategy`):** `FefoStrategy`, `AcilOncelikStrategy`, `FifoStrategy`.
-2. **Chain of Responsibility (`ITalepOnayHandler`):** `SahaSorumlusuOnayHandler` (0-50) → `DepoMuduruOnayHandler` (51-250) → `AfetKoordinatoruOnayHandler` (250+ veya kritik tıbbi).
+2. **Chain of Responsibility (`ITalepOnayHandler`):** `SahaSorumlusuHandler` (0-50) → `DepoMuduruHandler` (51-250) → `AfetKoordinatoruHandler` (251+ veya kritik tıbbi).
 3. **State (`ISevkiyatDurumState`):** Sevkiyat durum geçişleri (*Hazırlanıyor → Yolda → Teslim Edildi*).
-4. **Observer (`IStokGozlemci` / `IStokSubject`):** Kritik eşik ve SKT < 7 gün uyarı yayını.
-5. **Adapter (`IVeriAktarimAdapter`):** Dış kurum CSV/JSON verilerinin `StokPartisi` / `YardimTalebi` listelerine dönüştürülmesi.
+4. **Observer (`IStokGozlemci` / `IStokSubject`, `StokIzleyici`):** Kritik eşik ve SKT < 7 gün uyarı yayını.
+5. **Adapter (`IVeriAktarimAdapter`):** Dış kurum CSV/JSON verilerinin `StokPartisi` / `YardimTalebi` listelerine dönüştürülmesi (her kurum biçimi için ayrı okuyucu/Adaptee ve adaptör).
 6. **Builder (`ISevkiyatPaketiBuilder`):** Sevkiyat paketi ve manifestosunun adım adım inşası.
 7. **Facade (`ISevkiyatOperasyonFacade`):** Controller katmanının alt sistemleri tek giriş kapısı üzerinden koordine etmesi.
 8. **Singleton (`DepoKonfigurasyon`):** `Lazy<T>` tabanlı thread-safe merkezi depo konfigürasyonu (veritabanı bağlantısı EF Core ile yönetildiği için `DbBaglantiYoneticisi` kullanılmaz).

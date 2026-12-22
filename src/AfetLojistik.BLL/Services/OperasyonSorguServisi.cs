@@ -1,6 +1,5 @@
 using AfetLojistik.BLL.DTOs;
 using AfetLojistik.BLL.Interfaces;
-using AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 using AfetLojistik.BLL.Patterns.Observer;
 using AfetLojistik.BLL.Patterns.Singleton;
 using AfetLojistik.BLL.Patterns.Strategy;
@@ -12,7 +11,7 @@ namespace AfetLojistik.BLL.Services;
 
 /// <summary>
 /// Dashboard, stok/talep/sevkiyat listeleri ve strateji önizleme gibi salt okuma sorgularını yürütür.
-/// Yazma/komut işlemleri SevkiyatOperasyonFacade'dedir (SRP).
+/// Yazma/komut işlemleri SevkiyatOperasyonFacade üzerinden komut servislerindedir (SRP).
 /// </summary>
 /// <remarks>
 /// DESEN: Facade (Sorgu Tarafı / CQRS-benzeri ayrım)
@@ -32,13 +31,13 @@ public class OperasyonSorguServisi : IOperasyonSorguServisi
     public OperasyonSorguServisi(
         AfetLojistikDbContext db,
         StokIzleyici stokIzleyici,
-        KritikUyariGozlemcisi uyariGozlemcisi)
+        KritikUyariGozlemcisi uyariGozlemcisi,
+        ITalepOnayHandler onayZinciri)
     {
         _db = db;
         _stokIzleyici = stokIzleyici;
         _uyariGozlemcisi = uyariGozlemcisi;
-        _stokIzleyici.AboneEkle(_uyariGozlemcisi);
-        _onayZinciri = TalepOnayZinciriFabrikasi.Olustur();
+        _onayZinciri = onayZinciri;
     }
 
     public List<StokPartisi> KritikUyarilariGetir()
@@ -76,10 +75,10 @@ public class OperasyonSorguServisi : IOperasyonSorguServisi
 
         var kpis = new List<KpiOzetDto>
         {
-            new("toplam-stok", "Toplam Stok", $"{toplamStok:N0} Koli", $"Depo Doluluğu: %{dolulukYuzdesi} (m³)", "blue"),
-            new("kritik-urun", "Kritik Seviyedeki Ürünler", $"{kritikKalemSayisi} Kalem", "Kritik eşik altında acil ikmal", "red"),
-            new("skt-yakin", $"SKT < {sktEsik} Gün Ürünler", $"{sktYakinSayisi} Parti", "FEFO öncelikli çıkış önerilir", "orange"),
-            new("aktif-sevkiyat", "Aktif Sevkiyatlar", $"{yoldaSayisi + hazirlaniyorSayisi} Araç", $"{yoldaSayisi} Yolda • {hazirlaniyorSayisi} Hazırlanıyor", "emerald")
+            new("toplam-stok", "Toplam Stok", $"{toplamStok:N0} Koli", $"Depo Doluluğu: %{dolulukYuzdesi} (m³)"),
+            new("kritik-urun", "Kritik Seviyedeki Ürünler", $"{kritikKalemSayisi} Kalem", "Kritik eşik altında acil ikmal"),
+            new("skt-yakin", $"SKT < {sktEsik} Gün Ürünler", $"{sktYakinSayisi} Parti", "FEFO öncelikli çıkış önerilir"),
+            new("aktif-sevkiyat", "Aktif Sevkiyatlar", $"{yoldaSayisi + hazirlaniyorSayisi} Araç", $"{yoldaSayisi} Yolda • {hazirlaniyorSayisi} Hazırlanıyor")
         };
 
         var ozetKayitlar = new List<DashboardHareketDto>();

@@ -1,4 +1,3 @@
-using AfetLojistik.BLL.Patterns.Builder;
 using AfetLojistik.BLL.Patterns.Facade;
 using AfetLojistik.BLL.Patterns.Observer;
 using AfetLojistik.DAL.Context;
@@ -27,11 +26,7 @@ public class TalepDurumTests : IDisposable
         _db = new AfetLojistikDbContext(options);
         _db.Database.EnsureCreated();
 
-        _facade = new SevkiyatOperasyonFacade(
-            _db,
-            new SevkiyatPaketiBuilder(),
-            new StokIzleyici(),
-            new KritikUyariGozlemcisi());
+        _facade = TestKurulumu.Facade(_db, new StokIzleyici());
     }
 
     public void Dispose()

@@ -19,18 +19,17 @@ public class SahaSorumlusuHandler : TalepOnayHandlerBase
 
     protected override bool YetkiliMi(YardimTalebi talep, out string gerekce)
     {
-        bool kritikTibbiMi = talep.MalzemeKategorisi == MalzemeKategorisi.Tibbi
-                             && talep.AciliyetSeviyesi == AciliyetSeviyesi.Kritik;
+        bool kritikTibbiMi = KritikTibbiMi(talep);
 
-        if (!kritikTibbiMi && talep.IstenenMiktar <= 50)
+        if (!kritikTibbiMi && talep.IstenenMiktar <= SahaSorumlusuKoliSiniri)
         {
-            gerekce = $"{talep.IstenenMiktar} koli ≤ 50 koli: yetki dahilinde";
+            gerekce = $"{talep.IstenenMiktar} koli ≤ {SahaSorumlusuKoliSiniri} koli: yetki dahilinde";
             return true;
         }
 
         gerekce = kritikTibbiMi
             ? "Kritik tıbbi talep Saha Sorumlusu yetkisinde değil"
-            : $"{talep.IstenenMiktar} koli > 50 koli sınırı";
+            : $"{talep.IstenenMiktar} koli > {SahaSorumlusuKoliSiniri} koli sınırı";
         return false;
     }
 }

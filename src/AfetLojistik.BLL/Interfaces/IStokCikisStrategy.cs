@@ -9,7 +9,7 @@ namespace AfetLojistik.BLL.Interfaces;
 /// <remarks>
 /// DESEN: Strategy (Strategy Arayüzü)
 /// NEDEN: Farklı stok çıkış algoritmalarını (FEFO, FIFO, Acil Öncelik) tek sözleşme altında değiştirilebilir kılar.
-/// KULLANIM YERİ: FefoStrategy; FifoStrategy; AcilOncelikStrategy; StokCikisStrategySecici.
+/// KULLANIM YERİ: StokCikisStratejisiTabani (FefoStrategy, FifoStrategy, AcilOncelikStrategy); StokCikisStrategySecici.
 /// İLKE: OCP, DIP.
 /// </remarks>
 public interface IStokCikisStrategy

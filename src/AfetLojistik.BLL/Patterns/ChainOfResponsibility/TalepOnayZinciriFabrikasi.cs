@@ -8,8 +8,8 @@ namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 /// </summary>
 /// <remarks>
 /// DESEN: Chain of Responsibility (Simple Factory / Zincir Kurucu)
-/// NEDEN: Onay halkalarının bağlantı sırasının Facade ve sorgu servisinde tekrarlanmasını önler.
-/// KULLANIM YERİ: SevkiyatOperasyonFacade (constructor); OperasyonSorguServisi (constructor).
+/// NEDEN: Onay halkalarının bağlantı sırası tek yerde tanımlanır.
+/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: ITalepOnayHandler olarak tekil kayıt); test sınıfları.
 /// İLKE: DRY, SRP.
 /// </remarks>
 public static class TalepOnayZinciriFabrikasi

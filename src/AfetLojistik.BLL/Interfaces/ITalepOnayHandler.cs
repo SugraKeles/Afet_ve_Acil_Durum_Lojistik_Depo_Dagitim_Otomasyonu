@@ -10,7 +10,7 @@ namespace AfetLojistik.BLL.Interfaces;
 /// <remarks>
 /// DESEN: Chain of Responsibility (Handler Arayüzü)
 /// NEDEN: Onay halkalarının birbirine bağlanmasını ve talebin yetkili makama kadar ilerletilmesini soyutlar.
-/// KULLANIM YERİ: TalepOnayHandlerBase; TalepOnayZinciriFabrikasi; SevkiyatOperasyonFacade; OperasyonSorguServisi; OperasyonDtoHaritalayici.
+/// KULLANIM YERİ: TalepOnayHandlerBase; TalepOnayZinciriFabrikasi; TalepKomutServisi; OperasyonSorguServisi; OperasyonDtoHaritalayici.
 /// İLKE: OCP, DIP.
 /// </remarks>
 public interface ITalepOnayHandler

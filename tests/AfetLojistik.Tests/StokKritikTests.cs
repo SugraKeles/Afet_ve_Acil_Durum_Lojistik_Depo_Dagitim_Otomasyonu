@@ -1,4 +1,4 @@
-using AfetLojistik.BLL.Patterns.Builder;
+using AfetLojistik.BLL.DTOs;
 using AfetLojistik.BLL.Patterns.Facade;
 using AfetLojistik.BLL.Patterns.Observer;
 using AfetLojistik.BLL.Services;
@@ -33,12 +33,9 @@ public class StokKritikTests : IDisposable
 
         _stokIzleyici = new StokIzleyici();
         _gozlemci = new KritikUyariGozlemcisi();
-        _facade = new SevkiyatOperasyonFacade(
-            _db,
-            new SevkiyatPaketiBuilder(),
-            _stokIzleyici,
-            _gozlemci);
-        _sorgu = new OperasyonSorguServisi(_db, _stokIzleyici, _gozlemci);
+        _stokIzleyici.AboneEkle(_gozlemci);
+        _facade = TestKurulumu.Facade(_db, _stokIzleyici);
+        _sorgu = TestKurulumu.Sorgu(_db, _stokIzleyici, _gozlemci);
     }
 
     public void Dispose()
@@ -154,14 +151,8 @@ public class StokKritikTests : IDisposable
         var ilkDashboard = _sorgu.DashboardGetir();
         Assert.Contains(ilkDashboard.KritikUyarilar, u => u.Seviye == "KRİTİK");
 
-        _facade.StokGirisYap(new StokPartisi
-        {
-            DepoId = 1,
-            MalzemeId = 1,
-            Miktar = 80,
-            RafKodu = "A-02",
-            SonKullanmaTarihi = DateTime.Today.AddMonths(6)
-        });
+        _facade.YeniStokPartisiEkle(new StokGirisIstekDto(
+            "8692005", "Su", MalzemeKategorisi.Gida, 1, 80, 0.1, 100, "A-02", DateTime.Today.AddMonths(6)));
 
         var ikinciDashboard = _sorgu.DashboardGetir();
         Assert.DoesNotContain(ikinciDashboard.KritikUyarilar, u => u.Seviye == "KRİTİK");

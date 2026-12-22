@@ -2,7 +2,6 @@ using System.Text.Json;
 using AfetLojistik.BLL.DTOs;
 using AfetLojistik.BLL.Interfaces;
 using AfetLojistik.BLL.Patterns.Adapter;
-using AfetLojistik.BLL.Patterns.Builder;
 using AfetLojistik.BLL.Patterns.Facade;
 using AfetLojistik.BLL.Patterns.Observer;
 using AfetLojistik.DAL.Context;
@@ -31,11 +30,7 @@ public class VeriAktarimAdapterTests : IDisposable
         _db = new AfetLojistikDbContext(options);
         _db.Database.EnsureCreated();
 
-        _facade = new SevkiyatOperasyonFacade(
-            _db,
-            new SevkiyatPaketiBuilder(),
-            new StokIzleyici(),
-            new KritikUyariGozlemcisi());
+        _facade = TestKurulumu.Facade(_db, new StokIzleyici());
     }
 
     public void Dispose()
@@ -246,7 +241,7 @@ public class VeriAktarimAdapterTests : IDisposable
     }
 
     [Fact]
-    public void EskiImzalar_YalnizGecerliKayitlariDonmeli()
+    public void Donusum_HataliSatirlariAyirip_GecerliKaydiDonmeli()
     {
         var adapter = new CsvVeriAktarimAdapter();
         const string csv = """
@@ -256,9 +251,9 @@ public class VeriAktarimAdapterTests : IDisposable
             0,5,10,CSV-06,
             """;
 
-        var partiler = adapter.VeriIceAktar(csv);
+        var sonuc = adapter.StokPartileriniDonustur(csv);
 
-        var parti = Assert.Single(partiler);
+        var parti = Assert.Single(sonuc.Kayitlar).Veri;
         Assert.Equal(45, parti.Miktar);
         Assert.Equal("CSV-05", parti.RafKodu);
     }

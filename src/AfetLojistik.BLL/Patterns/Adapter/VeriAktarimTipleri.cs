@@ -6,7 +6,7 @@ namespace AfetLojistik.BLL.Patterns.Adapter;
 /// <remarks>
 /// DESEN: Adapter + Template Method (Destekleyici Veri Tipleri ve Satır Hatası İstisnası)
 /// NEDEN: Kısmi kabul ve satır bazlı hata raporlama çıktılarının tüm adaptörlerde tek şemayla taşınmasını sağlar.
-/// KULLANIM YERİ: IVeriAktarimAdapter; VeriAktarimAdapterTabani; JsonVeriAktarimAdapter; CsvVeriAktarimAdapter; KizilayCsvVeriAktarimAdapter; SevkiyatOperasyonFacade.HariciVeriIceAktar.
+/// KULLANIM YERİ: IVeriAktarimAdapter; VeriAktarimAdapterTabani; JsonVeriAktarimAdapter; CsvVeriAktarimAdapter; KizilayCsvVeriAktarimAdapter; AfadJsonOkuyucu; BelediyeCsvOkuyucu; KizilayCsvOkuyucu; VeriAktarimServisi.HariciVeriIceAktar.
 /// İLKE: DRY, SRP.
 /// </remarks>
 public sealed record AktarimSatirHatasi(int SatirNo, string HamVeri, string Neden);

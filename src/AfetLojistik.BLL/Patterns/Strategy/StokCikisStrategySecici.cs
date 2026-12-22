@@ -11,8 +11,8 @@ namespace AfetLojistik.BLL.Patterns.Strategy;
 /// <remarks>
 /// DESEN: Strategy (Simple Factory / Seçici)
 /// NEDEN: Çağıran sınıfları somut FEFO, FIFO ve Acil Öncelik stratejilerine doğrudan bağımlı olmaktan kurtarır.
-/// KULLANIM YERİ: SevkiyatOperasyonFacade.SevkiyatOlustur; OperasyonSorguServisi.StratejiOnizle; FefoStrategy, FifoStrategy, AcilOncelikStrategy (MiktarKadarPartiTopla).
-/// İLKE: DIP, DRY (parti toplama döngüsü tek yardımcıdadır).
+/// KULLANIM YERİ: SevkiyatKomutServisi.SevkiyatOlustur; OperasyonSorguServisi.StratejiOnizle.
+/// İLKE: DIP, OCP (yeni strateji: yeni sınıf ve burada bir satır).
 /// </remarks>
 public static class StokCikisStrategySecici
 {
@@ -24,21 +24,4 @@ public static class StokCikisStrategySecici
         MalzemeKategorisi.Giyim => new FifoStrategy(),
         _ => new FifoStrategy()
     };
-
-    internal static List<StokPartisi> MiktarKadarPartiTopla(
-        IEnumerable<StokPartisi> siraliPartiler,
-        int talepEdilenMiktar)
-    {
-        var secilenler = new List<StokPartisi>();
-        int kalan = talepEdilenMiktar;
-
-        foreach (var parti in siraliPartiler)
-        {
-            if (kalan <= 0) break;
-            secilenler.Add(parti);
-            kalan -= parti.Miktar;
-        }
-
-        return secilenler;
-    }
 }

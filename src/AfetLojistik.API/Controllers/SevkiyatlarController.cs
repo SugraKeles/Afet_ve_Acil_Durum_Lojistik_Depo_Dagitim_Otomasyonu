@@ -1,5 +1,7 @@
+using System.Security.Claims;
 using AfetLojistik.BLL.DTOs;
 using AfetLojistik.BLL.Interfaces;
+using AfetLojistik.BLL.Services;
 using AfetLojistik.Entities.Enums;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -51,14 +53,9 @@ public class SevkiyatlarController : ControllerBase
     [HttpPut("{id:int}/durum")]
     public IActionResult DurumGuncelle(int id, [FromBody] SevkiyatDurumGuncelleDto istek)
     {
-        if (istek.HedefDurum == SevkiyatDurumu.Yolda &&
-            !(User.IsInRole("Operator") || User.IsInRole("DepoMuduru") || User.IsInRole("AfetKoordinatoru")))
-        {
-            return StatusCode(403, new { hata = "Bu işlem için yetkiniz yok." });
-        }
-
-        if (istek.HedefDurum == SevkiyatDurumu.TeslimEdildi &&
-            !(User.IsInRole("SahaSorumlusu") || User.IsInRole("AfetKoordinatoru")))
+        var rolClaim = User.FindFirst(ClaimTypes.Role)?.Value;
+        if (!Enum.TryParse<KullaniciRolu>(rolClaim, out var rol) ||
+            !SevkiyatYetkisi.DurumDegistirebilir(rol, istek.HedefDurum))
         {
             return StatusCode(403, new { hata = "Bu işlem için yetkiniz yok." });
         }

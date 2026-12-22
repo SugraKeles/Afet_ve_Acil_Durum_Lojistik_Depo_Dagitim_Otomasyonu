@@ -98,9 +98,9 @@ public class TasarimDesenleriTests
             ]
             """;
 
-        var partiler = adapter.VeriIceAktar(afadJson);
+        var sonuc = adapter.StokPartileriniDonustur(afadJson);
 
-        var parti = Assert.Single(partiler);
+        var parti = Assert.Single(sonuc.Kayitlar).Veri;
         Assert.Equal(2, parti.DepoId);
         Assert.Equal(3, parti.MalzemeId);
         Assert.Equal(180, parti.Miktar);

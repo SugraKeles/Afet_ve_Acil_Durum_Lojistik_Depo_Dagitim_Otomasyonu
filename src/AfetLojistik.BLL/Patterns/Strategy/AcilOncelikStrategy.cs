@@ -1,4 +1,3 @@
-using AfetLojistik.BLL.Interfaces;
 using AfetLojistik.Entities.Enums;
 using AfetLojistik.Entities.Models;
 
@@ -14,19 +13,13 @@ namespace AfetLojistik.BLL.Patterns.Strategy;
 /// KULLANIM YERİ: StokCikisStrategySecici.StratejiGetir.
 /// İLKE: OCP, SRP (her çıkış algoritması ayrı sınıftadır).
 /// </remarks>
-public class AcilOncelikStrategy : IStokCikisStrategy
+public class AcilOncelikStrategy : StokCikisStratejisiTabani
 {
-    public List<StokPartisi> CikisPartileriniSec(
-        IEnumerable<StokPartisi> mevcutPartiler,
-        int talepEdilenMiktar,
-        AciliyetSeviyesi aciliyet)
-    {
-        // Kritik aciliyette talebi tek seferde karşılayabilen yüksek miktarlı partileri önce seçer.
-        var aktifPartiler = mevcutPartiler.Where(p => p.Miktar > 0);
-        var sirali = aciliyet == AciliyetSeviyesi.Kritik
-            ? aktifPartiler.OrderByDescending(p => p.Miktar).ThenBy(p => p.GirisTarihi)
-            : aktifPartiler.OrderBy(p => p.GirisTarihi).ThenByDescending(p => p.Miktar);
-
-        return StokCikisStrategySecici.MiktarKadarPartiTopla(sirali, talepEdilenMiktar);
-    }
+    // Kritik aciliyette talebi tek seferde karşılayabilen yüksek miktarlı partileri önce seçer.
+    protected override IEnumerable<StokPartisi> Sirala(
+        IEnumerable<StokPartisi> partiler,
+        AciliyetSeviyesi aciliyet) =>
+        aciliyet == AciliyetSeviyesi.Kritik
+            ? partiler.OrderByDescending(p => p.Miktar).ThenBy(p => p.GirisTarihi)
+            : partiler.OrderBy(p => p.GirisTarihi).ThenByDescending(p => p.Miktar);
 }

@@ -27,7 +27,8 @@ export default function SevkiyatView({ onBilgiGoster, kullanici }) {
   const depoStoguHesapla = (stokListesi, talep, depoId) => {
     if (!talep) return 0;
     return stokListesi
-      .filter((s) => s.malzemeId === talep.malzemeId && s.depoId === Number(depoId) && s.miktar > 0)
+      .filter((s) => s.malzemeId === talep.malzemeId && s.depoId === Number(depoId) && s.miktar > 0
+        && (!s.sonKullanmaTarihi || s.sonKullanmaTarihi.slice(0, 10) > new Date().toLocaleDateString('sv-SE')))
       .reduce((toplam, s) => toplam + s.miktar, 0);
   };
 

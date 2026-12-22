@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using AfetLojistik.BLL.Interfaces;
 using AfetLojistik.Entities.Enums;
 using AfetLojistik.Entities.Models;
@@ -7,12 +6,12 @@ using AfetLojistik.Entities.Models;
 namespace AfetLojistik.BLL.Patterns.Adapter;
 
 /// <summary>
-/// Adapter + Template Method Tabanı: Ortak okuma, dönüştürme, satır bazlı hata yakalama ve doğrulama
-/// adımlarını tek merkezde toplar; biçim ayrıştırma ve şema eşleme adımlarını alt sınıflara bırakır.
+/// Adapter + Template Method Tabanı: Ortak ayrıştırma, dönüştürme, satır bazlı hata yakalama ve doğrulama
+/// adımlarını tek merkezde toplar; ham kayıtları okuma ve şema eşleme adımlarını alt sınıflara bırakır.
 /// </summary>
 /// <remarks>
 /// DESEN: Adapter + Template Method (AbstractClass)
-/// NEDEN: Tüm dış kurum adaptörlerinde ortak olan oku-ayrıştır-eşle-doğrula-topla akışını ve satır hata yönetimini tek tabanda tanımlar.
+/// NEDEN: Tüm dış kurum adaptörlerinde ortak olan ayrıştır-eşle-doğrula-topla akışını ve satır hata yönetimini tek tabanda tanımlar.
 /// KULLANIM YERİ: JsonVeriAktarimAdapter, CsvVeriAktarimAdapter, KizilayCsvVeriAktarimAdapter (kalıtım).
 /// İLKE: OCP, DRY (ortak doğrulamalar ve akış tekrarlanmaz).
 /// </remarks>
@@ -20,18 +19,11 @@ public abstract class VeriAktarimAdapterTabani : IVeriAktarimAdapter
 {
     private static readonly string[] TarihBicimleri = ["yyyy-MM-dd", "dd.MM.yyyy", "dd/MM/yyyy"];
 
-    public List<StokPartisi> VeriIceAktar(string dosyaYolu) =>
-        StokPartileriniDonustur(dosyaYolu, null).Kayitlar.Select(k => k.Veri).ToList();
-
-    public List<YardimTalebi> TalepVerisiIceAktar(string dosyaYolu) =>
-        TalepleriDonustur(dosyaYolu, null).Kayitlar.Select(k => k.Veri).ToList();
-
     public AktarimSonucu<StokPartisi> StokPartileriniDonustur(
-        string kaynak,
+        string icerik,
         IVeriReferansCozumleyici? cozumleyici = null)
     {
-        // [Template Method] Ortak akış: oku -> ayrıştır -> her satırı eşle/doğrula -> hataları topla.
-        string icerik = IcerikOku(kaynak);
+        // [Template Method] Ortak akış: ayrıştır -> her satırı eşle/doğrula -> hataları topla.
         var kayitlar = new List<AktarimKaydi<StokPartisi>>();
         var hatalar = new List<AktarimSatirHatasi>();
 
@@ -52,10 +44,9 @@ public abstract class VeriAktarimAdapterTabani : IVeriAktarimAdapter
     }
 
     public AktarimSonucu<YardimTalebi> TalepleriDonustur(
-        string kaynak,
+        string icerik,
         IVeriReferansCozumleyici? cozumleyici = null)
     {
-        string icerik = IcerikOku(kaynak);
         var kayitlar = new List<AktarimKaydi<YardimTalebi>>();
         var hatalar = new List<AktarimSatirHatasi>();
 
@@ -79,18 +70,6 @@ public abstract class VeriAktarimAdapterTabani : IVeriAktarimAdapter
     protected abstract IEnumerable<HamKayit> TalepKayitlariniAyristir(string icerik);
     protected abstract StokPartisi StokPartisiEsle(HamKayit kayit, IVeriReferansCozumleyici? cozumleyici);
     protected abstract YardimTalebi TalepEsle(HamKayit kayit, IVeriReferansCozumleyici? cozumleyici);
-
-    protected static string IcerikOku(string kaynak) => kaynak;
-
-    protected static IEnumerable<(int SatirNo, string Satir)> NumaraliSatirlariGetir(string icerik)
-    {
-        var satirlar = icerik.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-        for (int i = 0; i < satirlar.Length; i++)
-        {
-            if (!string.IsNullOrWhiteSpace(satirlar[i]))
-                yield return (i + 1, satirlar[i]);
-        }
-    }
 
     protected static string? AlanAl(HamKayit kayit, string anahtar) =>
         kayit.Alanlar.TryGetValue(anahtar, out var deger) ? deger : null;
@@ -143,7 +122,7 @@ public abstract class VeriAktarimAdapterTabani : IVeriAktarimAdapter
         if (string.IsNullOrWhiteSpace(deger))
             return varsayilan;
 
-        string temiz = TurkceSadelestir(deger);
+        string temiz = MetinAraclari.TurkceSadelestir(deger);
         return temiz switch
         {
             "kritik" => AciliyetSeviyesi.Kritik,
@@ -151,24 +130,5 @@ public abstract class VeriAktarimAdapterTabani : IVeriAktarimAdapter
             "normal" => AciliyetSeviyesi.Normal,
             _ => throw new VeriSatiriGecersizException($"Aciliyet değeri geçersiz: '{deger}'")
         };
-    }
-
-    protected static string TurkceSadelestir(string deger)
-    {
-        var sb = new StringBuilder(deger.Trim().Length);
-        foreach (char c in deger.Trim())
-        {
-            sb.Append(c switch
-            {
-                'İ' or 'I' or 'ı' => 'i',
-                'Ş' or 'ş' => 's',
-                'Ğ' or 'ğ' => 'g',
-                'Ü' or 'ü' => 'u',
-                'Ö' or 'ö' => 'o',
-                'Ç' or 'ç' => 'c',
-                _ => char.ToLowerInvariant(c)
-            });
-        }
-        return sb.ToString();
     }
 }

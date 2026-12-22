@@ -8,7 +8,7 @@ namespace AfetLojistik.BLL.Patterns.Adapter;
 /// <remarks>
 /// DESEN: Adapter (Simple Factory / Seçici)
 /// NEDEN: Kaynak kurum/format metnine göre doğru adaptör örneğini tek merkezde seçer.
-/// KULLANIM YERİ: SevkiyatOperasyonFacade.HariciVeriIceAktar; VeriAktarimAdapterTests.
+/// KULLANIM YERİ: VeriAktarimServisi.HariciVeriIceAktar; VeriAktarimAdapterTests.
 /// İLKE: DIP (çağıran kod IVeriAktarimAdapter arayüzüne bağımlıdır).
 /// </remarks>
 public static class VeriAktarimAdapterSecici
@@ -27,6 +27,12 @@ public static class VeriAktarimAdapterSecici
             return new KizilayCsvVeriAktarimAdapter();
         }
 
-        return new CsvVeriAktarimAdapter();
+        if (kaynakFormat.Contains("CSV", StringComparison.OrdinalIgnoreCase) ||
+            kaynakFormat.Contains("Belediye", StringComparison.OrdinalIgnoreCase))
+        {
+            return new CsvVeriAktarimAdapter();
+        }
+
+        throw new InvalidOperationException($"Desteklenmeyen kaynak biçimi: '{kaynakFormat}'.");
     }
 }

@@ -11,7 +11,7 @@ namespace AfetLojistik.BLL.Patterns.Observer;
 /// <remarks>
 /// DESEN: Observer (Subject)
 /// NEDEN: Depo bazlı kritik stok ve parti bazlı SKT ihlallerini aynı süreçte senkron olarak abone gözlemcilere yayınlar.
-/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: Singleton); SevkiyatOperasyonFacade.SevkiyatOlustur, StokGirisYap; OperasyonSorguServisi.TumStoklariTarayarakUyarilariGuncelle; StokKritikTests, OperasyonSorguServisiTests ve diğer Facade testleri.
+/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: Singleton); StokKomutServisi.StokGirisYap; SevkiyatKomutServisi.SevkiyatOlustur; OperasyonSorguServisi.TumStoklariTarayarakUyarilariGuncelle; StokKritikTests, OperasyonSorguServisiTests ve diğer Facade testleri.
 /// İLKE: OCP, DIP (yeni gözlemci sınıfları StokIzleyici değiştirilmeden abone olabilir).
 /// </remarks>
 public class StokIzleyici : IStokSubject

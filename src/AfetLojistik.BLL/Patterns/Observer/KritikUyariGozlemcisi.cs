@@ -20,7 +20,7 @@ public sealed record KritikUyariKaydi(
 /// <remarks>
 /// DESEN: Observer (ConcreteObserver)
 /// NEDEN: StokIzleyici'den gelen uyarıları tekilleştirip thread-safe biçimde Dashboard ve sorgular için saklar.
-/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: Singleton); SevkiyatOperasyonFacade (abone kaydı); OperasyonSorguServisi (abone kaydı ve okuma); StokKritikTests ve diğer Facade testleri.
+/// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI kaydı ve abonelik); OperasyonSorguServisi (okuma); StokKritikTests, OperasyonSorguServisiTests.
 /// İLKE: SRP (uyarı saklama ve tekilleştirme bildirim üretiminden ayrıdır).
 /// </remarks>
 public class KritikUyariGozlemcisi : IStokGozlemci

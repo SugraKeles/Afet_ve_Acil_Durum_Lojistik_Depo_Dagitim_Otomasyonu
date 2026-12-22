@@ -19,18 +19,17 @@ public class DepoMuduruHandler : TalepOnayHandlerBase
 
     protected override bool YetkiliMi(YardimTalebi talep, out string gerekce)
     {
-        bool kritikTibbiMi = talep.MalzemeKategorisi == MalzemeKategorisi.Tibbi
-                             && talep.AciliyetSeviyesi == AciliyetSeviyesi.Kritik;
+        bool kritikTibbiMi = KritikTibbiMi(talep);
 
-        if (!kritikTibbiMi && talep.IstenenMiktar <= 250)
+        if (!kritikTibbiMi && talep.IstenenMiktar <= DepoMuduruKoliSiniri)
         {
-            gerekce = $"{talep.IstenenMiktar} koli ≤ 250 koli: yetki dahilinde";
+            gerekce = $"{talep.IstenenMiktar} koli ≤ {DepoMuduruKoliSiniri} koli: yetki dahilinde";
             return true;
         }
 
         gerekce = kritikTibbiMi
             ? "Kritik tıbbi talep Depo Müdürü yetkisinde değil"
-            : $"{talep.IstenenMiktar} koli > 250 koli sınırı";
+            : $"{talep.IstenenMiktar} koli > {DepoMuduruKoliSiniri} koli sınırı";
         return false;
     }
 }

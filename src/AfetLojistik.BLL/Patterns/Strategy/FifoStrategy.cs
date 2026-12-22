@@ -1,4 +1,3 @@
-using AfetLojistik.BLL.Interfaces;
 using AfetLojistik.Entities.Enums;
 using AfetLojistik.Entities.Models;
 
@@ -14,18 +13,11 @@ namespace AfetLojistik.BLL.Patterns.Strategy;
 /// KULLANIM YERİ: StokCikisStrategySecici.StratejiGetir.
 /// İLKE: OCP, SRP (her çıkış algoritması ayrı sınıftadır).
 /// </remarks>
-public class FifoStrategy : IStokCikisStrategy
+public class FifoStrategy : StokCikisStratejisiTabani
 {
-    public List<StokPartisi> CikisPartileriniSec(
-        IEnumerable<StokPartisi> mevcutPartiler,
-        int talepEdilenMiktar,
-        AciliyetSeviyesi aciliyet)
-    {
-        // Depoya giriş tarihi en eski olan partiden başlayarak sıralama yapar.
-        var sirali = mevcutPartiler
-            .Where(p => p.Miktar > 0)
-            .OrderBy(p => p.GirisTarihi);
-
-        return StokCikisStrategySecici.MiktarKadarPartiTopla(sirali, talepEdilenMiktar);
-    }
+    // Depoya giriş tarihi en eski olan partiden başlayarak sıralama yapar.
+    protected override IEnumerable<StokPartisi> Sirala(
+        IEnumerable<StokPartisi> partiler,
+        AciliyetSeviyesi aciliyet) =>
+        partiler.OrderBy(p => p.GirisTarihi);
 }

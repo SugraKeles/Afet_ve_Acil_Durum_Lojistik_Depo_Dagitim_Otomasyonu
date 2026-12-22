@@ -8,7 +8,7 @@ namespace AfetLojistik.BLL.Interfaces;
 /// <remarks>
 /// DESEN: Observer (Observer Arayüzü)
 /// NEDEN: Özne nesnenin somut uyarı toplayıcı sınıflara bağımlı olmadan bildirim yapmasını sağlar.
-/// KULLANIM YERİ: KritikUyariGozlemcisi; StokIzleyici.
+/// KULLANIM YERİ: KritikUyariGozlemcisi; StokUyariGunlukGozlemcisi; StokIzleyici; ServiceCollectionExtensions.cs (DI).
 /// İLKE: DIP, OCP.
 /// </remarks>
 public interface IStokGozlemci

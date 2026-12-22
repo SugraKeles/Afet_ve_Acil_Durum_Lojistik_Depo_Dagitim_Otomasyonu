@@ -18,10 +18,11 @@ public sealed class DepoKonfigurasyon
 
     public static DepoKonfigurasyon Instance => _instance.Value;
 
-    public int AktifDepoId { get; set; } = 1;
-    public double MaksimumDepoKapasiteM3 { get; set; } = 5000.0;
-    public int SktUyariGunEsigi { get; set; } = 7;
-    public int VarsayilanKritikStokEsigi { get; set; } = 50;
+    // Ayarlar salt okunurdur: tekil örneğin durumu çalışma sırasında dışarıdan değiştirilemez.
+    public int AktifDepoId { get; } = 1;
+    public double MaksimumDepoKapasiteM3 { get; } = 5000.0;
+    public int SktUyariGunEsigi { get; } = 7;
+    public int VarsayilanKritikStokEsigi { get; } = 50;
 
     private DepoKonfigurasyon()
     {

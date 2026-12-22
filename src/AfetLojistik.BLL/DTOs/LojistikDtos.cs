@@ -2,7 +2,7 @@ using AfetLojistik.Entities.Enums;
 
 namespace AfetLojistik.BLL.DTOs;
 
-public sealed record KpiOzetDto(string Id, string Baslik, string Deger, string AltBilgi, string Renk);
+public sealed record KpiOzetDto(string Id, string Baslik, string Deger, string AltBilgi);
 
 public sealed record DashboardHareketDto(
     string Kod,
