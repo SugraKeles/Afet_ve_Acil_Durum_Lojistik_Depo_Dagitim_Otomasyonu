@@ -2,10 +2,10 @@ using AfetLojistik.BLL.Interfaces;
 
 namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 
-/// <summary>
+
 /// Talep onay sorumluluk zincirini tek merkezde kurar:
 /// Saha Sorumlusu -> Depo Müdürü -> Afet Bölge Koordinatörü.
-/// </summary>
+
 /// <remarks>
 /// DESEN: Chain of Responsibility (Simple Factory / Zincir Kurucu)
 /// NEDEN: Onay halkalarının bağlantı sırasının Facade ve sorgu servisinde tekrarlanmasını önler.

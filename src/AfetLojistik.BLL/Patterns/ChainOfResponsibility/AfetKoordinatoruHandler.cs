@@ -3,10 +3,10 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 
-/// <summary>
+
 /// Chain of Responsibility Deseni (3. Halka): 251+ koli veya kritik tıbbi talepler için
-/// nihai yetkili makamdır (SOLID: SRP).
-/// </summary>
+/// nihai yetkili makamdır.
+
 /// <remarks>
 /// DESEN: Chain of Responsibility (ConcreteHandler - Nihai Halka)
 /// NEDEN: Yüksek hacimli veya kritik tıbbi taleplerde nihai yetkili makam olarak Afet Bölge Koordinatörünü belirler.

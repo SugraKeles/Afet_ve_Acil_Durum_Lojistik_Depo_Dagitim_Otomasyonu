@@ -4,15 +4,15 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.Observer;
 
-/// <summary>
+
 /// Observer Deseni (Subject): Stok ekleme veya düşüm sonrasında depo bazlı kritik eşik ve parti bazlı SKT
-/// sınırını denetleyerek kayıtlı tüm gözlemcilere thread-safe biçimde bildirim gönderir (SOLID: OCP &amp; DIP).
-/// </summary>
+/// sınırını denetleyerek kayıtlı tüm gözlemcilere thread-safe biçimde bildirim gönderir.
+
 /// <remarks>
 /// DESEN: Observer (Subject)
 /// NEDEN: Depo bazlı kritik stok ve parti bazlı SKT ihlallerini aynı süreçte senkron olarak abone gözlemcilere yayınlar.
 /// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: Singleton); SevkiyatOperasyonFacade.SevkiyatOlustur, StokGirisYap; OperasyonSorguServisi.TumStoklariTarayarakUyarilariGuncelle; StokKritikTests, OperasyonSorguServisiTests ve diğer Facade testleri.
-/// İLKE: OCP, DIP (yeni gözlemci sınıfları StokIzleyici değiştirilmeden abone olabilir).
+/// İLKE: OCP, DIP ile yeni gözlemci sınıfları StokIzleyici değiştirilmeden abone olabilir.
 /// </remarks>
 public class StokIzleyici : IStokSubject
 {

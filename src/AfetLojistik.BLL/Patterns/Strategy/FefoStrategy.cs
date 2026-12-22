@@ -4,15 +4,15 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.Strategy;
 
-/// <summary>
-/// Strategy Deseni (FEFO - First Expired, First Out): Gıda ve tıbbi ürünlerde son kullanma tarihi (SKT)
-/// en yakın partiyi önce seçerek bozulma/israf riskini azaltır (SOLID: OCP &amp; SRP).
-/// </summary>
+
+/// Strategy Deseni (FEFO - First Expired, First Out): Gıda ve tıbbi ürünlerde son kullanma tarihi
+/// en yakın partiyi önce seçerek bozulma ve israf riskini azaltır.
+
 /// <remarks>
 /// DESEN: Strategy (ConcreteStrategy - FEFO)
 /// NEDEN: Gıda ve tıbbi malzemelerde son kullanma tarihi yaklaşan partilerin önce tüketilmesini sağlar.
 /// KULLANIM YERİ: StokCikisStrategySecici.StratejiGetir; TasarimDesenleriTests.
-/// İLKE: OCP, SRP (her çıkış algoritması ayrı sınıftadır).
+/// İLKE: OCP, SRP ile her çıkış algoritması ayrı sınıftadır.
 /// </remarks>
 public class FefoStrategy : IStokCikisStrategy
 {

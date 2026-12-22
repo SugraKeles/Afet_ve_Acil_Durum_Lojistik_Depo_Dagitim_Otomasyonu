@@ -4,9 +4,9 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Interfaces;
 
-/// <summary>
-/// Salt okuma operasyon sorgularının sözleşmesi (komut/sorgu ayrımı - SRP).
-/// </summary>
+
+/// Salt okuma operasyon sorgularının sözleşmesi ve komut/sorgu ayrımı.
+
 /// <remarks>
 /// DESEN: Facade (Sorgu Tarafı Sözleşmesi)
 /// NEDEN: Dashboard ve listeleme sorgularını komut arayüzünden ayırarak arayüz kirliliğini önler.

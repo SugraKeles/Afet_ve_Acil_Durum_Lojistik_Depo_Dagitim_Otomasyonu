@@ -4,15 +4,15 @@ using AfetLojistik.Entities.Models;
 
 namespace AfetLojistik.BLL.Patterns.Builder;
 
-/// <summary>
+
 /// Builder Deseni: Gönderici depo, hedef bölge, araç bilgileri, soğuk zincir ve malzeme kalemlerinden
-/// oluşan SevkiyatPaketi nesnesini adım adım inşa eder (SOLID: SRP).
-/// </summary>
+/// oluşan SevkiyatPaketi nesnesini adım adım inşa eder.
+
 /// <remarks>
 /// DESEN: Builder (ConcreteBuilder)
 /// NEDEN: Çok alanlı ve kapasite doğrulamalı SevkiyatPaketi nesnesinin kurucu parametre yığını olmadan adım adım oluşturulmasını sağlar.
 /// KULLANIM YERİ: ServiceCollectionExtensions.cs (DI: ISevkiyatPaketiBuilder); SevkiyatOperasyonFacade.SevkiyatOlustur; tüm Facade test sınıfları.
-/// İLKE: SRP (paket inşası ve araç hacim doğrulaması iş akışından ayrılır).
+/// İLKE: SRP ile paket inşası ve araç hacim doğrulaması iş akışından ayrılır.
 /// </remarks>
 public class SevkiyatPaketiBuilder : ISevkiyatPaketiBuilder
 {

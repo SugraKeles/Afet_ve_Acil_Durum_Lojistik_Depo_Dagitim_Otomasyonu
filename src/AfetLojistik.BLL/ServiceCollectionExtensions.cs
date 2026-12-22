@@ -10,9 +10,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace AfetLojistik.BLL;
 
-/// <summary>
+
 /// BLL ve DAL bağımlılıklarını API katmanından izole biçimde DI konteynerine kaydeder.
-/// </summary>
+
 public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddAfetLojistikServices(
