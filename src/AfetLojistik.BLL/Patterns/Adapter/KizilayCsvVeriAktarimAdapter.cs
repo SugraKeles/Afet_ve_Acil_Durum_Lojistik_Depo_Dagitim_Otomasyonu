@@ -8,6 +8,12 @@ namespace AfetLojistik.BLL.Patterns.Adapter;
 /// Adapter Deseni (Türk Kızılay CSV Adaptörü): Başlık adlı ve barkod tabanlı CSV şemasını
 /// (depo adı/şehir ve barkod çözümlemesi ile) sistem modellerine dönüştürür.
 /// </summary>
+/// <remarks>
+/// DESEN: Adapter (ConcreteAdapter - Türk Kızılay CSV) + Template Method (ConcreteClass)
+/// NEDEN: Başlık sırası serbest, barkod ve depo adı/şehir tabanlı Kızılay CSV şemasını sistem modellerine uyarlar.
+/// KULLANIM YERİ: VeriAktarimAdapterSecici.AdapterGetir; VeriAktarimAdapterTests.
+/// İLKE: SRP, OCP.
+/// </remarks>
 public class KizilayCsvVeriAktarimAdapter : VeriAktarimAdapterTabani
 {
     private static readonly (string NormalAd, string GosterimAd)[] ZorunluStokKolonlari =

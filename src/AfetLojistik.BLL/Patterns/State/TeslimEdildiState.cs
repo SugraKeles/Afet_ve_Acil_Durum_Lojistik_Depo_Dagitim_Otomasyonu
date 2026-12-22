@@ -7,6 +7,12 @@ namespace AfetLojistik.BLL.Patterns.State;
 /// State Deseni (Teslim Edildi Durumu): Nihai durumu temsil eder ve teslim edilmiş bir
 /// sevkiyatın tekrar yola çıkmasını veya yeniden teslim edilmesini engeller (SOLID: SRP).
 /// </summary>
+/// <remarks>
+/// DESEN: State (ConcreteState - Nihai Durum)
+/// NEDEN: Teslim edilmiş sevkiyatın geriye dönük değiştirilmesini durum nesnesi içinde engeller.
+/// KULLANIM YERİ: SevkiyatDurumStateFabrikasi.DurumGetir; TasarimDesenleriTests.
+/// İLKE: SRP, OCP.
+/// </remarks>
 public class TeslimEdildiState : ISevkiyatDurumState
 {
     public string DurumAdi => "Teslim Edildi";

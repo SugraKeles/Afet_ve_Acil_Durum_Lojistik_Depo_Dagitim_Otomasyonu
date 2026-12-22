@@ -8,6 +8,12 @@ namespace AfetLojistik.BLL.Patterns.State;
 /// State Deseni (Hazırlanıyor Durumu): Yalnızca yola çıkış geçişine izin verir;
 /// araç yola çıkmadan doğrudan teslim edilmesini engeller (SOLID: SRP &amp; OCP).
 /// </summary>
+/// <remarks>
+/// DESEN: State (ConcreteState)
+/// NEDEN: Hazırlanıyor durumundaki geçerli ve geçersiz sevkiyat geçiş kurallarını ayrı sınıfta toplar.
+/// KULLANIM YERİ: SevkiyatDurumStateFabrikasi.DurumGetir.
+/// İLKE: SRP, OCP (durum kuralları if-else yığını yerine durum sınıfındadır).
+/// </remarks>
 public class HazirlaniyorState : ISevkiyatDurumState
 {
     public string DurumAdi => "Hazırlanıyor";

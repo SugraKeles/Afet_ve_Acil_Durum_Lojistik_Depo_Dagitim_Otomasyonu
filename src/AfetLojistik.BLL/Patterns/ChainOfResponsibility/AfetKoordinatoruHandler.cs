@@ -7,6 +7,12 @@ namespace AfetLojistik.BLL.Patterns.ChainOfResponsibility;
 /// Chain of Responsibility Deseni (3. Halka): 251+ koli veya kritik tıbbi talepler için
 /// nihai yetkili makamdır (SOLID: SRP).
 /// </summary>
+/// <remarks>
+/// DESEN: Chain of Responsibility (ConcreteHandler - Nihai Halka)
+/// NEDEN: Yüksek hacimli veya kritik tıbbi taleplerde nihai yetkili makam olarak Afet Bölge Koordinatörünü belirler.
+/// KULLANIM YERİ: TalepOnayZinciriFabrikasi.Olustur; TalepOnayZinciriTests; TasarimDesenleriTests.
+/// İLKE: SRP, OCP.
+/// </remarks>
 public class AfetKoordinatoruHandler : TalepOnayHandlerBase
 {
     protected override KullaniciRolu Rol => KullaniciRolu.AfetKoordinatoru;

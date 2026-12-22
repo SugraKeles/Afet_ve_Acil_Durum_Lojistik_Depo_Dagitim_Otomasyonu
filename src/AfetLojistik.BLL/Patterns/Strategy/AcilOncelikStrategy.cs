@@ -8,6 +8,12 @@ namespace AfetLojistik.BLL.Patterns.Strategy;
 /// Strategy Deseni (Acil Öncelik): Barınma malzemelerinde talebin aciliyet puanına göre en hızlı
 /// karşılanabilecek büyük veya en güncel partileri önceliklendirir (SOLID: OCP &amp; SRP).
 /// </summary>
+/// <remarks>
+/// DESEN: Strategy (ConcreteStrategy - Acil Öncelik)
+/// NEDEN: Barınma taleplerinde aciliyet kritikken yüksek miktarlı partileri önceleyerek hızlı sevkiyat sağlar.
+/// KULLANIM YERİ: StokCikisStrategySecici.StratejiGetir.
+/// İLKE: OCP, SRP (her çıkış algoritması ayrı sınıftadır).
+/// </remarks>
 public class AcilOncelikStrategy : IStokCikisStrategy
 {
     public List<StokPartisi> CikisPartileriniSec(

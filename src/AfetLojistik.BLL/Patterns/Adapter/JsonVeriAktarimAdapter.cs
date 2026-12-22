@@ -9,6 +9,12 @@ namespace AfetLojistik.BLL.Patterns.Adapter;
 /// Adapter Deseni (AFAD JSON Adaptörü): AFAD JSON dizi şemasındaki stok ve talep verilerini
 /// sistemin standart StokPartisi ve YardimTalebi modellerine dönüştürür (SOLID: SRP &amp; OCP).
 /// </summary>
+/// <remarks>
+/// DESEN: Adapter (ConcreteAdapter - AFAD JSON) + Template Method (ConcreteClass)
+/// NEDEN: AFAD JSON dizi şemasını sistemin StokPartisi ve YardimTalebi modellerine uyarlar.
+/// KULLANIM YERİ: VeriAktarimAdapterSecici.AdapterGetir; TasarimDesenleriTests; VeriAktarimAdapterTests.
+/// İLKE: SRP, OCP.
+/// </remarks>
 public class JsonVeriAktarimAdapter : VeriAktarimAdapterTabani
 {
     protected override IEnumerable<HamKayit> StokKayitlariniAyristir(string icerik) =>
